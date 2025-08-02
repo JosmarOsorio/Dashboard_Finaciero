@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+    {% if es_supervisor %}Eliminar Transacción{% else %}Solicitar Eliminación{% endif %} #{{ transaccion.id }} - Inversiones Omega
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-0">
+            {% if es_supervisor %}Eliminar Transacción{% else %}Solicitar Eliminación de Transacción{% endif %}
+            <span class="badge bg-secondary">#{{ transaccion.id }}</span>
+        </h1>
+        <p class="text-muted">
+            {% if es_supervisor %}
+                Confirma la eliminación de esta transacción
+            {% else %}
+                Envía una solicitud al supervisor para eliminar esta transacción
+            {% endif %}
+        </p>
+    </div>
+    <a href="{% url 'listar_transacciones' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-{% if es_supervisor %}danger{% else %}warning{% endif %}">
+            <div class="card-header bg-{% if es_supervisor %}danger{% else %}warning{% endif %} text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-{% if es_supervisor %}exclamation-triangle{% else %}paper-plane{% endif %} me-2"></i>
+                    {% if es_supervisor %}Confirmar Eliminación{% else %}Solicitar Eliminación{% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if es_supervisor %}
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle me-2"></i>
+                        <strong>Advertencia:</strong> Esta acción no se puede deshacer. La transacción será marcada como inactiva y no aparecerá en los listados.
+                    </div>
+                {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Información:</strong> Tu solicitud será enviada al supervisor para su revisión. Recibirás una notificación cuando sea procesada.
+                    </div>
+                {% endif %}
+                
+                <div class="mb-4">
+                    <h6 class="fw-bold">Detalles de la transacción:</h6>
+                    <table class="table table-sm">
+                        <tr>
+                            <th style="width: 30%">ID:</th>
+                            <td><strong>#{{ transaccion.id }}</strong></td>
+                        </tr>
+                        <tr>
+                            <th style="width: 30%">Tipo:</th>
+                            <td>
+                                {% if transaccion.tipo == 'ingreso' %}
+                                    <span class="badge bg-success">Ingreso</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Gasto</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Categoría:</th>
+                            <td>{{ transaccion.categoria.nombre }}</td>
+                        </tr>
+                        <tr>
+                            <th>Monto:</th>
+                            <td>{{ transaccion.monto_formateado }}</td>
+                        </tr>
+                        <tr>
+                            <th>Fecha:</th>
+                            <td>{{ transaccion.fecha_transaccion|date:"d/m/Y" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Descripción:</th>
+                            <td>{{ transaccion.descripcion }}</td>
+                        </tr>
+                        <tr>
+                            <th>Creado por:</th>
+                            <td>{{ transaccion.usuario_registro.get_full_name|default:transaccion.usuario_registro.username }}</td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    {% if not es_supervisor %}
+                        <div class="mb-3">
+                            <label for="{{ form.motivo.id_for_label }}" class="form-label">
+                                <i class="fas fa-comment me-2"></i>Motivo de la solicitud *
+                            </label>
+                            {{ form.motivo }}
+                            {% if form.motivo.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.motivo.errors %}
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                Explica detalladamente por qué solicitas eliminar esta transacción.
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'listar_transacciones' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-2"></i>Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-{% if es_supervisor %}danger{% else %}warning{% endif %}">
+                            <i class="fas fa-{% if es_supervisor %}trash{% else %}paper-plane{% endif %} me-2"></i>
+                            {% if es_supervisor %}Eliminar Transacción{% else %}Enviar Solicitud{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

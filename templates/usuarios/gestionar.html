@@ -1,0 +1,555 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gestionar Usuarios - Inversiones Omega{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Estilos para las tarjetas de estadísticas */
+    .stats-card {
+        border: none;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        transition: transform 0.2s;
+        color: white;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    /* Azul claro para Total Usuarios */
+    .stats-card.info {
+        background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+    }
+
+    /* Verde para Usuarios Activos */
+    .stats-card.success {
+        background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+    }
+
+    /* Amarillo para Supervisores (igual que en la tabla) */
+    .stats-card.warning {
+        background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+    }
+
+    /* Azul para Contadores (igual que en la tabla) */
+    .stats-card.primary {
+        background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    }
+
+    .stats-card .icon {
+        font-size: 2rem;
+        opacity: 0.8;
+    }
+
+    .stats-card h3 {
+        font-size: 2.5rem;
+        font-weight: bold;
+        margin: 0;
+    }
+
+    .stats-card h6 {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        margin: 0;
+    }
+    
+    /* Estilos para el botón de acciones */
+    .btn-actions {
+        min-width: 100px;
+    }
+    
+    /* Estilos mejorados para el modal */
+    .modal-content {
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        border: none;
+    }
+    
+    .modal-header {
+        background: linear-gradient(135deg, #667eea 0%, #12305e 100%);
+        color: white;
+        border-radius: 15px 15px 0 0;
+        padding: 20px 25px;
+    }
+    
+    .modal-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+    
+    .btn-close {
+        filter: invert(1);
+    }
+    
+    .modal-body {
+        padding: 25px;
+    }
+    
+    .modal .btn {
+        padding: 12px 20px;
+        font-size: 1rem;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+    
+    .modal .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    
+    .user-info-card {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 20px;
+        border-left: 4px solid #667eea;
+    }
+    
+    .user-info-card .user-avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #12305e 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-0">Gestión de Usuarios</h1>
+        <p class="text-muted">Administrar contadores del sistema</p>
+    </div>
+    <div>
+        <button class="btn btn-outline-primary me-2" onclick="location.reload()">
+            <i class="fas fa-sync-alt me-2"></i>Actualizar
+        </button>
+        <a href="{% url 'crear_usuario' %}" class="btn btn-primary">
+            <i class="fas fa-user-plus me-2"></i>Crear Usuario
+        </a>
+    </div>
+</div>
+
+<!-- Estadísticas rápidas -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stats-card info">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-1">Total Usuarios</h6>
+                    <h3 class="mb-0">{{ total_usuarios }}</h3>
+                </div>
+                <div class="icon">
+                    <i class="fas fa-users"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stats-card success">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-1">Usuarios Activos</h6>
+                    <h3 class="mb-0">{{ usuarios_activos }}</h3>
+                </div>
+                <div class="icon">
+                    <i class="fas fa-user-check"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stats-card warning">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-1">Supervisores</h6>
+                    <h3 class="mb-0">{{ supervisores_count }}</h3>
+                </div>
+                <div class="icon">
+                    <i class="fas fa-user-shield"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stats-card primary">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-1">Contadores</h6>
+                    <h3 class="mb-0">{{ contadores_count }}</h3>
+                </div>
+                <div class="icon">
+                    <i class="fas fa-calculator"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtros y búsqueda -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" id="filtrosForm">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" class="form-control" name="buscar" value="{{ filtros.buscar }}" placeholder="Buscar usuarios...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="rol">
+                        <option value="">Todos los roles</option>
+                        <option value="supervisor" {% if filtros.rol == 'supervisor' %}selected{% endif %}>Supervisores</option>
+                        <option value="contador" {% if filtros.rol == 'contador' %}selected{% endif %}>Contadores</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="estado">
+                        <option value="">Todos los estados</option>
+                        <option value="activo" {% if filtros.estado == 'activo' %}selected{% endif %}>Activos</option>
+                        <option value="inactivo" {% if filtros.estado == 'inactivo' %}selected{% endif %}>Inactivos</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            <i class="fas fa-filter me-2"></i>Filtrar
+                        </button>
+                        <a href="{% url 'gestionar_usuarios' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabla de usuarios -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-list me-2"></i>Lista de Usuarios
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="usersTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>
+                            <i class="fas fa-user me-2"></i>Usuario
+                        </th>
+                        <th>
+                            <i class="fas fa-id-card me-2"></i>Nombre Completo
+                        </th>
+                        <th>
+                            <i class="fas fa-envelope me-2"></i>Email
+                        </th>
+                        <th>
+                            <i class="fas fa-phone me-2"></i>Teléfono
+                        </th>
+                        <th>
+                            <i class="fas fa-user-tag me-2"></i>Rol
+                        </th>
+                        <th>
+                            <i class="fas fa-toggle-on me-2"></i>Estado
+                        </th>
+                        <th>
+                            <i class="fas fa-calendar me-2"></i>Fecha Creación
+                        </th>
+                        <th class="text-center">
+                            <i class="fas fa-cogs me-2"></i>Acciones
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for usuario in usuarios %}
+                    <tr data-role="{{ usuario.rol }}" data-status="{% if usuario.is_active %}activo{% else %}inactivo{% endif %}" data-user-id="{{ usuario.id }}">
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="user-avatar me-2">
+                                    <i class="fas fa-user-circle fa-lg {% if usuario.es_supervisor %}text-warning{% else %}text-info{% endif %}"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-bold">{{ usuario.username }}</div>
+                                    <small class="text-muted">ID: {{ usuario.id }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>
+                                <div>{{ usuario.get_full_name|default:"-" }}</div>
+                                {% if usuario.get_full_name %}
+                                    <small class="text-muted">{{ usuario.first_name }} {{ usuario.last_name }}</small>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            {% if usuario.email %}
+                                <a href="mailto:{{ usuario.email }}" class="text-decoration-none">
+                                    {{ usuario.email }}
+                                </a>
+                            {% else %}
+                                <span class="text-muted">Sin email</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if usuario.telefono %}
+                                <a href="tel:{{ usuario.telefono }}" class="text-decoration-none">
+                                    {{ usuario.telefono }}
+                                </a>
+                            {% else %}
+                                <span class="text-muted">Sin teléfono</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if usuario.es_supervisor %}warning{% else %}info{% endif %} fs-6">
+                                <i class="fas fa-{% if usuario.es_supervisor %}user-shield{% else %}calculator{% endif %} me-1"></i>
+                                {{ usuario.get_rol_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if usuario.is_active %}success{% else %}danger{% endif %} fs-6">
+                                <i class="fas fa-{% if usuario.is_active %}check-circle{% else %}times-circle{% endif %} me-1"></i>
+                                {% if usuario.is_active %}Activo{% else %}Inactivo{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <div>
+                                <div>{{ usuario.date_joined|date:"d/m/Y" }}</div>
+                                <small class="text-muted">{{ usuario.date_joined|date:"H:i" }}</small>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-outline-primary btn-sm btn-actions" data-bs-toggle="modal" data-bs-target="#actionsModal{{ usuario.id }}">
+                                <i class="fas fa-cogs me-1"></i> Acciones
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            <i class="fas fa-users fa-3x mb-3 d-block"></i>
+                            No hay usuarios registrados
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Paginación -->
+    {% if page_obj.has_other_pages %}
+    <div class="card-footer">
+        <nav aria-label="Paginación de usuarios">
+            <ul class="pagination justify-content-center mb-0">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% if filtros.buscar %}&buscar={{ filtros.buscar }}{% endif %}{% if filtros.rol %}&rol={{ filtros.rol }}{% endif %}{% if filtros.estado %}&estado={{ filtros.estado }}{% endif %}">Primera</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if filtros.buscar %}&buscar={{ filtros.buscar }}{% endif %}{% if filtros.rol %}&rol={{ filtros.rol }}{% endif %}{% if filtros.estado %}&estado={{ filtros.estado }}{% endif %}">Anterior</a>
+                    </li>
+                {% endif %}
+                
+                <li class="page-item active">
+                    <span class="page-link">
+                        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                    </span>
+                </li>
+                
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if filtros.buscar %}&buscar={{ filtros.buscar }}{% endif %}{% if filtros.rol %}&rol={{ filtros.rol }}{% endif %}{% if filtros.estado %}&estado={{ filtros.estado }}{% endif %}">Siguiente</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if filtros.buscar %}&buscar={{ filtros.buscar }}{% endif %}{% if filtros.rol %}&rol={{ filtros.rol }}{% endif %}{% if filtros.estado %}&estado={{ filtros.estado }}{% endif %}">Última</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modales de acciones para cada usuario -->
+{% for usuario in usuarios %}
+<div class="modal fade" id="actionsModal{{ usuario.id }}" tabindex="-1" aria-labelledby="actionsModalLabel{{ usuario.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="actionsModalLabel{{ usuario.id }}">
+                    <i class="fas fa-cogs me-2"></i>Gestionar Usuario
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Información del usuario -->
+                <div class="user-info-card">
+                    <div class="d-flex align-items-center">
+                        <div class="user-avatar me-3">
+                            <i class="fas fa-{% if usuario.es_supervisor %}user-shield{% else %}user{% endif %}"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="mb-1 fw-bold">{{ usuario.username }}</h6>
+                            <p class="mb-1 text-muted">{{ usuario.get_full_name|default:"Sin nombre completo" }}</p>
+                            <div class="d-flex gap-2">
+                                <span class="badge bg-{% if usuario.es_supervisor %}warning{% else %}info{% endif %}">
+                                    {{ usuario.get_rol_display }}
+                                </span>
+                                <span class="badge bg-{% if usuario.is_active %}success{% else %}danger{% endif %}">
+                                    {% if usuario.is_active %}Activo{% else %}Inactivo{% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Acciones disponibles -->
+                <div class="d-grid gap-3">
+                    <a href="{% url 'editar_usuario' usuario.id %}" class="btn btn-outline-primary btn-lg">
+                        <i class="fas fa-edit me-2"></i>Editar Información del Usuario
+                    </a>
+                    
+                    {% if usuario != request.user %}
+                    <button class="btn btn-outline-{% if usuario.is_active %}warning{% else %}success{% endif %} btn-lg toggle-user-btn" 
+                            data-user-id="{{ usuario.id }}" 
+                            data-current-status="{{ usuario.is_active|yesno:'true,false' }}"
+                            data-bs-dismiss="modal">
+                        <i class="fas fa-{% if usuario.is_active %}ban{% else %}check{% endif %} me-2"></i>
+                        {% if usuario.is_active %}Desactivar Usuario{% else %}Activar Usuario{% endif %}
+                    </button>
+                    
+                    <hr class="my-2">
+                    
+                    <a href="{% url 'eliminar_usuario' usuario.id %}" class="btn btn-outline-danger btn-lg">
+                        <i class="fas fa-trash me-2"></i>Eliminar Usuario Permanentemente
+                    </a>
+                    {% else %}
+                    <div class="alert alert-info mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Nota:</strong> No puedes modificar tu propio usuario desde aquí.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<!-- Incluir SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Verificar que Bootstrap esté cargado
+    if (typeof bootstrap === 'undefined') {
+        console.error('Bootstrap no está cargado');
+        return;
+    }
+    
+    // Manejar toggle de estado de usuario con SweetAlert2
+    document.querySelectorAll('.toggle-user-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const userId = this.dataset.userId;
+            const currentStatus = this.dataset.currentStatus === 'true';
+            const action = currentStatus ? 'desactivar' : 'activar';
+            
+            Swal.fire({
+                title: `¿${action.charAt(0).toUpperCase() + action.slice(1)} usuario?`,
+                text: `¿Estás seguro de que deseas ${action} este usuario?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: currentStatus ? '#d33' : '#3085d6',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: currentStatus ? 'Sí, desactivar' : 'Sí, activar',
+                cancelButtonText: 'Cancelar',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // Mostrar indicador de carga
+                    Swal.fire({
+                        title: 'Procesando...',
+                        text: 'Por favor espera mientras se procesa la solicitud',
+                        allowOutsideClick: false,
+                        allowEscapeKey: false,
+                        showConfirmButton: false,
+                        didOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+                    
+                    // Obtener el token CSRF
+                    const csrfToken = document.querySelector('input[name="csrfmiddlewaretoken"]') ? 
+                                     document.querySelector('input[name="csrfmiddlewaretoken"]').value : 
+                                     document.cookie.split('; ').find(row => row.startsWith('csrftoken=')).split('=')[1];
+                    
+                    // Enviar solicitud
+                    fetch(`/usuarios/toggle-activo/${userId}/`, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrfToken,
+                            'Content-Type': 'application/json',
+                        },
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire({
+                                title: '¡Completado!',
+                                text: data.message,
+                                icon: 'success',
+                                confirmButtonColor: '#3085d6',
+                                timer: 2000,
+                                timerProgressBar: true
+                            }).then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire({
+                                title: 'Error',
+                                text: data.message,
+                                icon: 'error',
+                                confirmButtonColor: '#3085d6'
+                            });
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        Swal.fire({
+                            title: 'Error de Conexión',
+                            text: 'Ha ocurrido un error al procesar la solicitud. Por favor, inténtalo de nuevo.',
+                            icon: 'error',
+                            confirmButtonColor: '#3085d6'
+                        });
+                    });
+                }
+            });
+        });
+    });
+    
+});
+</script>
+{% endblock %}

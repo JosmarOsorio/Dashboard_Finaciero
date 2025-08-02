@@ -1,0 +1,593 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Editar Transacción #{{ transaccion.id }} - Inversiones Omega{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-section {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        border-left: 4px solid #007bff;
+    }
+    
+    .form-section h6 {
+        color: #007bff;
+        font-weight: 600;
+        margin-bottom: 15px;
+    }
+    
+    .required-field::after {
+        content: " *";
+        color: #dc3545;
+    }
+    
+    .bank-fields {
+        display: none;
+        background: #e3f2fd;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 15px;
+        border: 1px solid #bbdefb;
+    }
+    
+    .bank-fields.show {
+        display: block;
+        animation: fadeIn 0.3s ease-in;
+    }
+    
+    .bank-other-field {
+        display: none;
+        margin-top: 10px;
+    }
+    
+    .bank-other-field.show {
+        display: block;
+        animation: fadeIn 0.3s ease-in;
+    }
+    
+    .exchange-rate-section {
+        display: none;
+        background: #fff3cd;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 15px;
+        border: 1px solid #ffeaa7;
+    }
+    
+    .exchange-rate-section.show {
+        display: block;
+        animation: fadeIn 0.3s ease-in;
+    }
+    
+    .custom-rate-field {
+        display: none;
+        margin-top: 15px;
+    }
+    
+    .custom-rate-field.show {
+        display: block;
+        animation: fadeIn 0.3s ease-in;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .tasa-info {
+        background: #fff3cd;
+        border: 1px solid #ffeaa7;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 10px;
+    }
+    
+    .rate-info {
+        background: #e8f4fd;
+        border: 1px solid #bee5eb;
+        border-radius: 6px;
+        padding: 10px;
+        margin-bottom: 15px;
+        font-size: 0.9rem;
+    }
+    
+    .form-check {
+        margin-bottom: 15px;
+    }
+    
+    .transaction-id-badge {
+        background: #e9ecef;
+        color: #495057;
+        font-weight: bold;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 1rem;
+        margin-left: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-0">
+            Editar Transacción
+            <span class="transaction-id-badge">#{{ transaccion.id }}</span>
+        </h1>
+        <p class="text-muted">Modifica los datos de la transacción</p>
+    </div>
+    <a href="{% url 'listar_transacciones' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <form method="post" id="transaccionForm">
+            {% csrf_token %}
+            
+            <!-- Información Básica -->
+            <div class="form-section">
+                <h6><i class="fas fa-info-circle me-2"></i>Información Básica</h6>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="{{ form.tipo.id_for_label }}" class="form-label required-field">
+                                <i class="fas fa-exchange-alt me-2"></i>Tipo de Transacción
+                            </label>
+                            {{ form.tipo }}
+                            {% if form.tipo.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.tipo.errors %}
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="{{ form.categoria.id_for_label }}" class="form-label required-field">
+                                <i class="fas fa-tags me-2"></i>Categoría
+                            </label>
+                            {{ form.categoria }}
+                            {% if form.categoria.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.categoria.errors %}
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="mb-3">
+                            <label for="{{ form.descripcion.id_for_label }}" class="form-label required-field">
+                                <i class="fas fa-file-alt me-2"></i>Descripción
+                            </label>
+                            {{ form.descripcion }}
+                            {% if form.descripcion.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.descripcion.errors %}
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label for="{{ form.fecha_transaccion.id_for_label }}" class="form-label required-field">
+                                <i class="fas fa-calendar me-2"></i>Fecha
+                            </label>
+                            <input type="date" name="fecha_transaccion" id="{{ form.fecha_transaccion.id_for_label }}" 
+                                   class="form-control {% if form.fecha_transaccion.errors %}is-invalid{% endif %}" 
+                                   value="{{ form.instance.fecha_transaccion|date:'Y-m-d' }}" 
+                                   max="{{ today|date:'Y-m-d' }}">
+                            {% if form.fecha_transaccion.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.fecha_transaccion.errors %}
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Información Monetaria -->
+            <div class="form-section">
+                <h6><i class="fas fa-dollar-sign me-2"></i>Información Monetaria</h6>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="{{ form.monto.id_for_label }}" class="form-label required-field">
+                                <i class="fas fa-calculator me-2"></i>Monto
+                            </label>
+                            {{ form.monto }}
+                            {% if form.monto.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.monto.errors %}
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="{{ form.divisa.id_for_label }}" class="form-label required-field">
+                                <i class="fas fa-coins me-2"></i>Divisa
+                            </label>
+                            {{ form.divisa }}
+                            {% if form.divisa.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.divisa.errors %}
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Información de Tasa Original -->
+                {% if form.instance.tasa_cambio_usada and form.instance.divisa != 'VES' %}
+                <div class="tasa-info">
+                    <h6 class="text-warning mb-2">
+                        <i class="fas fa-info-circle me-2"></i>Información de Tasa de Cambio Original
+                    </h6>
+                    <p class="mb-1">
+                        <strong>Tasa utilizada:</strong> 1 {{ form.instance.divisa }} = {{ form.instance.tasa_cambio_usada }} VES
+                    </p>
+                    <p class="mb-0">
+                        <small class="text-muted">
+                            <i class="fas fa-lock me-1"></i>
+                            Esta transacción mantendrá su tasa original a menos que especifiques una nueva tasa personalizada.
+                        </small>
+                    </p>
+                </div>
+                {% endif %}
+                
+                <!-- Sección de Tasas de Cambio -->
+                <div id="exchangeRateSection" class="exchange-rate-section {% if form.instance.divisa != 'VES' %}show{% endif %}">
+                    <h6 class="text-warning mb-3">
+                        <i class="fas fa-exchange-alt me-2"></i>Tasa de Cambio
+                    </h6>
+                    
+                    <div class="rate-info" id="currentRateInfo">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <span>Cargando tasa actual...</span>
+                    </div>
+                    
+                    <div class="form-check">
+                        {{ form.usar_tasa_personalizada }}
+                        <label class="form-check-label" for="{{ form.usar_tasa_personalizada.id_for_label }}">
+                            {{ form.usar_tasa_personalizada.label }}
+                        </label>
+                    </div>
+                    
+                    <div id="customRateField" class="custom-rate-field {% if form.usar_tasa_personalizada.value %}show{% endif %}">
+                        <div class="mb-3">
+                            <label for="{{ form.tasa_personalizada.id_for_label }}" class="form-label">
+                                <i class="fas fa-edit me-2"></i>Tasa Personalizada
+                            </label>
+                            {{ form.tasa_personalizada }}
+                            <div class="form-text">{{ form.tasa_personalizada.help_text }}</div>
+                            {% if form.tasa_personalizada.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.tasa_personalizada.errors %}
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Método de Pago -->
+            <div class="form-section">
+                <h6><i class="fas fa-credit-card me-2"></i>Método de Pago</h6>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="{{ form.metodo_pago.id_for_label }}" class="form-label required-field">
+                                <i class="fas fa-money-bill-wave me-2"></i>Método
+                            </label>
+                            {{ form.metodo_pago }}
+                            {% if form.metodo_pago.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.metodo_pago.errors %}
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="{{ form.referencia.id_for_label }}" class="form-label">
+                                <i class="fas fa-hashtag me-2"></i>Referencia
+                            </label>
+                            {{ form.referencia }}
+                            {% if form.referencia.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.referencia.errors %}
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Campos de Bancos (solo para transferencias) -->
+                <div id="bankFields" class="bank-fields {% if form.instance.metodo_pago == 'transferencia' %}show{% endif %}">
+                    <h6 class="text-primary mb-3">
+                        <i class="fas fa-university me-2"></i>Información Bancaria
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_banco_origen" class="form-label required-field">
+                                    <i class="fas fa-arrow-right me-2"></i>Banco de Origen
+                                </label>
+                                <select name="banco_origen" class="form-select" id="id_banco_origen">
+                                    <option value="">Seleccione un banco</option>
+                                    {% for banco in bancos %}
+                                        <option value="{{ banco.id }}" {% if form.instance.banco_origen_id == banco.id %}selected{% endif %}>
+                                            {{ banco.nombre }}
+                                        </option>
+                                    {% endfor %}
+                                    <option value="otros" {% if form.instance.banco_origen_otro %}selected{% endif %}>Otros</option>
+                                </select>
+                                {% if form.banco_origen.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.banco_origen.errors %}
+                                            <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                
+                                <div id="bancoOrigenOtro" class="bank-other-field {% if form.instance.banco_origen_otro %}show{% endif %}">
+                                    <input type="text" name="banco_origen_otro" class="form-control" placeholder="Escriba el nombre del banco..." id="id_banco_origen_otro" value="{{ form.instance.banco_origen_otro|default:'' }}">
+                                    {% if form.banco_origen_otro.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {% for error in form.banco_origen_otro.errors %}
+                                                <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_banco_destino" class="form-label required-field">
+                                    <i class="fas fa-arrow-left me-2"></i>Banco de Destino
+                                </label>
+                                <select name="banco_destino" class="form-select" id="id_banco_destino">
+                                    <option value="">Seleccione un banco</option>
+                                    {% for banco in bancos %}
+                                        <option value="{{ banco.id }}" {% if form.instance.banco_destino_id == banco.id %}selected{% endif %}>
+                                            {{ banco.nombre }}
+                                        </option>
+                                    {% endfor %}
+                                    <option value="otros" {% if form.instance.banco_destino_otro %}selected{% endif %}>Otros</option>
+                                </select>
+                                {% if form.banco_destino.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.banco_destino.errors %}
+                                            <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                
+                                <div id="bancoDestinoOtro" class="bank-other-field {% if form.instance.banco_destino_otro %}show{% endif %}">
+                                    <input type="text" name="banco_destino_otro" class="form-control" placeholder="Escriba el nombre del banco..." id="id_banco_destino_otro" value="{{ form.instance.banco_destino_otro|default:'' }}">
+                                    {% if form.banco_destino_otro.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {% for error in form.banco_destino_otro.errors %}
+                                                <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones de Acción -->
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'listar_transacciones' %}" class="btn btn-outline-secondary btn-lg">
+                    <i class="fas fa-times me-2"></i>Cancelar
+                </a>
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-save me-2"></i>Actualizar Transacción
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Elementos del formulario
+    const tipoSelect = document.getElementById('id_tipo');
+    const categoriaSelect = document.getElementById('id_categoria');
+    const metodoPagoSelect = document.getElementById('id_metodo_pago');
+    const divisaSelect = document.getElementById('id_divisa');
+    const bankFields = document.getElementById('bankFields');
+    const exchangeRateSection = document.getElementById('exchangeRateSection');
+    const bancoOrigenSelect = document.getElementById('id_banco_origen');
+    const bancoDestinoSelect = document.getElementById('id_banco_destino');
+    const bancoOrigenOtro = document.getElementById('bancoOrigenOtro');
+    const bancoDestinoOtro = document.getElementById('bancoDestinoOtro');
+    const currentRateInfo = document.getElementById('currentRateInfo');
+    const usarTasaPersonalizadaCheck = document.getElementById('id_usar_tasa_personalizada');
+    const customRateField = document.getElementById('customRateField');
+
+    // Función para cargar categorías por tipo
+    function cargarCategorias() {
+        const tipo = tipoSelect.value;
+        const categoriaActual = '{{ form.instance.categoria.id|default:"" }}';
+        
+        if (tipo) {
+            fetch(`{% url 'categorias_por_tipo' %}?tipo=${tipo}`)
+                .then(response => response.json())
+                .then(data => {
+                    categoriaSelect.innerHTML = '<option value="">Selecciona una categoría</option>';
+                    data.forEach(categoria => {
+                        const option = document.createElement('option');
+                        option.value = categoria.id;
+                        option.textContent = categoria.nombre;
+                        if (categoria.id == categoriaActual) {
+                            option.selected = true;
+                        }
+                        categoriaSelect.appendChild(option);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error cargando categorías:', error);
+                });
+        } else {
+            categoriaSelect.innerHTML = '<option value="">Selecciona un tipo primero</option>';
+        }
+    }
+
+    // Función para mostrar/ocultar campos de banco
+    function toggleBankFields() {
+        const metodo = metodoPagoSelect.value;
+        if (metodo === 'transferencia') {
+            bankFields.classList.add('show');
+            bancoOrigenSelect.required = true;
+            bancoDestinoSelect.required = true;
+        } else {
+            bankFields.classList.remove('show');
+            bancoOrigenSelect.required = false;
+            bancoDestinoSelect.required = false;
+            bancoOrigenSelect.value = '';
+            bancoDestinoSelect.value = '';
+            bancoOrigenOtro.classList.remove('show');
+            bancoDestinoOtro.classList.remove('show');
+            document.getElementById('id_banco_origen_otro').value = '';
+            document.getElementById('id_banco_destino_otro').value = '';
+        }
+    }
+
+    // Función para mostrar/ocultar sección de tasas de cambio
+    function toggleExchangeRateSection() {
+        const divisa = divisaSelect.value;
+        if (divisa === 'USD' || divisa === 'EUR') {
+            exchangeRateSection.classList.add('show');
+            loadCurrentRate(divisa);
+        } else {
+            exchangeRateSection.classList.remove('show');
+        }
+    }
+
+    // Función para mostrar/ocultar campo de tasa personalizada
+    function toggleCustomRateField() {
+        if (usarTasaPersonalizadaCheck.checked) {
+            customRateField.classList.add('show');
+            document.getElementById('id_tasa_personalizada').required = true;
+        } else {
+            customRateField.classList.remove('show');
+            document.getElementById('id_tasa_personalizada').required = false;
+            document.getElementById('id_tasa_personalizada').value = '';
+        }
+    }
+
+    // Función para cargar tasa actual
+    function loadCurrentRate(divisa) {
+        currentRateInfo.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Cargando tasa actual...';
+        
+        fetch('{% url "obtener_tasas_actuales" %}')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.tasas[divisa]) {
+                    const tasa = data.tasas[divisa].tasa.toFixed(4);
+                    const fecha = data.tasas[divisa].fecha_actualizacion;
+                    currentRateInfo.innerHTML = `
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Tasa actual del sistema:</strong> 1 ${divisa} = ${tasa} VES
+                        <br><small class="text-muted">Actualizada: ${fecha}</small>
+                    `;
+                    
+                    // Actualizar placeholder del campo personalizado
+                    document.getElementById('id_tasa_personalizada').placeholder = `Ej: ${tasa}`;
+                } else {
+                    currentRateInfo.innerHTML = '<i class="fas fa-exclamation-triangle me-2"></i>No se pudo cargar la tasa actual';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                currentRateInfo.innerHTML = '<i class="fas fa-exclamation-triangle me-2"></i>Error al cargar la tasa actual';
+            });
+    }
+
+    // Función para mostrar/ocultar campo "otros" del banco origen
+    function toggleBancoOrigenOtro() {
+        if (bancoOrigenSelect.value === 'otros') {
+            bancoOrigenOtro.classList.add('show');
+            document.getElementById('id_banco_origen_otro').required = true;
+            bancoOrigenSelect.required = false;
+        } else {
+            bancoOrigenOtro.classList.remove('show');
+            document.getElementById('id_banco_origen_otro').required = false;
+            if (metodoPagoSelect.value === 'transferencia') {
+                bancoOrigenSelect.required = true;
+            }
+        }
+    }
+
+    // Función para mostrar/ocultar campo "otros" del banco destino
+    function toggleBancoDestinoOtro() {
+        if (bancoDestinoSelect.value === 'otros') {
+            bancoDestinoOtro.classList.add('show');
+            document.getElementById('id_banco_destino_otro').required = true;
+            bancoDestinoSelect.required = false;
+        } else {
+            bancoDestinoOtro.classList.remove('show');
+            document.getElementById('id_banco_destino_otro').required = false;
+            if (metodoPagoSelect.value === 'transferencia') {
+                bancoDestinoSelect.required = true;
+            }
+        }
+    }
+
+    // Event listeners
+    tipoSelect.addEventListener('change', cargarCategorias);
+    metodoPagoSelect.addEventListener('change', toggleBankFields);
+    divisaSelect.addEventListener('change', toggleExchangeRateSection);
+    usarTasaPersonalizadaCheck.addEventListener('change', toggleCustomRateField);
+    bancoOrigenSelect.addEventListener('change', toggleBancoOrigenOtro);
+    bancoDestinoSelect.addEventListener('change', toggleBancoDestinoOtro);
+
+    // Inicializar
+    if (tipoSelect.value) {
+        cargarCategorias();
+    }
+    toggleBankFields();
+    toggleExchangeRateSection();
+    toggleCustomRateField();
+    toggleBancoOrigenOtro();
+    toggleBancoDestinoOtro();
+});
+</script>
+{% endblock %}

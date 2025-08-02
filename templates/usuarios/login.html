@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Login - Inversiones Omega{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .login-container {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        width: 100%;
+        max-width: 400px;
+    }
+    
+    .login-header {
+        background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+        color: white;
+        padding: 30px;
+        text-align: center;
+    }
+    
+    .login-header h2 {
+        margin: 0;
+        font-weight: 600;
+    }
+    
+    .login-header p {
+        margin: 10px 0 0 0;
+        opacity: 0.8;
+    }
+    
+    .login-body {
+        padding: 30px;
+    }
+    
+    .form-floating {
+        margin-bottom: 20px;
+    }
+    
+    .form-control {
+        border-radius: 10px;
+        border: 2px solid #e9ecef;
+        padding: 12px 15px;
+        height: auto;
+    }
+    
+    .form-control:focus {
+        border-color: #3498db;
+        box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+    }
+    
+    .btn-login {
+        background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+        border: none;
+        border-radius: 10px;
+        padding: 12px;
+        font-weight: 600;
+        width: 100%;
+        color: white;
+        transition: all 0.3s;
+    }
+    
+    .btn-login:hover {
+        background: linear-gradient(135deg, #2980b9 0%, #1f5f8b 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+    }
+    
+    .alert {
+        border-radius: 10px;
+        border: none;
+        margin-bottom: 20px;
+        font-weight: 500;
+    }
+    
+    /* Estilos mejorados para mensajes de error */
+    .alert-error, .alert-danger {
+        background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        color: white;
+        border: 2px solid #c0392b;
+        box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3);
+        animation: shake 0.5s ease-in-out;
+    }
+    
+    .alert-error .btn-close, .alert-danger .btn-close {
+        filter: invert(1);
+    }
+    
+    .alert-success {
+        background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+        color: white;
+        border: 2px solid #229954;
+        box-shadow: 0 4px 15px rgba(39, 174, 96, 0.3);
+    }
+    
+    .alert-success .btn-close {
+        filter: invert(1);
+    }
+    
+    .alert-info {
+        background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+        color: white;
+        border: 2px solid #2980b9;
+        box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+    }
+    
+    .alert-info .btn-close {
+        filter: invert(1);
+    }
+    
+    /* Animación de shake para errores */
+    @keyframes shake {
+        0%, 20%, 40%, 60%, 80% {
+            transform: translateX(0);
+        }
+        10%, 30%, 50%, 70%, 90% {
+            transform: translateX(-5px);
+        }
+    }
+    
+    /* Efecto de pulso para alertas importantes */
+    .alert-error, .alert-danger {
+        animation: shake 0.5s ease-in-out, pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0% {
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3);
+        }
+        50% {
+            box-shadow: 0 4px 20px rgba(231, 76, 60, 0.5);
+        }
+        100% {
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block login_content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-4">
+            <div class="login-container">
+                <div class="login-header">
+                    <i class="fas fa-chart-line fa-2x mb-3"></i>
+                    <h2>Inversiones Omega</h2>
+                    <p>Accede a tu cuenta</p>
+                </div>
+                
+                <div class="login-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                <i class="fas fa-{% if message.tags == 'error' or message.tags == 'danger' %}exclamation-triangle{% elif message.tags == 'success' %}check-circle{% elif message.tags == 'info' %}info-circle{% else %}bell{% endif %} me-2"></i>
+                                <strong>
+                                    {% if message.tags == 'error' or message.tags == 'danger' %}
+                                        ¡Error de Acceso!
+                                    {% elif message.tags == 'success' %}
+                                        ¡Éxito!
+                                    {% elif message.tags == 'info' %}
+                                        Información
+                                    {% else %}
+                                        Aviso
+                                    {% endif %}
+                                </strong>
+                                <br>{{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                    
+                    <form method="post" onsubmit="return FormValidation.validateLogin(this)">
+                        {% csrf_token %}
+                        
+                        <div class="form-floating">
+                            <input type="text" class="form-control" id="username" name="username" 
+                                   placeholder="Usuario" required>
+                            <label for="username">
+                                <i class="fas fa-user me-2"></i>Usuario
+                            </label>
+                        </div>
+                        
+                        <div class="form-floating">
+                            <input type="password" class="form-control" id="password" name="password" 
+                                   placeholder="Contraseña" required>
+                            <label for="password">
+                                <i class="fas fa-lock me-2"></i>Contraseña
+                            </label>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-login">
+                            <i class="fas fa-sign-in-alt me-2"></i>Iniciar Sesión
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-cerrar alertas después de 5 segundos (excepto errores)
+    const alerts = document.querySelectorAll('.alert');
+    alerts.forEach(alert => {
+        if (!alert.classList.contains('alert-error') && !alert.classList.contains('alert-danger')) {
+            setTimeout(() => {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            }, 5000);
+        }
+    });
+});
+</script>
+{% endblock %}

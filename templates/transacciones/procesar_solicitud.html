@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Procesar Solicitud de Eliminación - Inversiones Omega{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-0">Procesar Solicitud de Eliminación</h1>
+        <p class="text-muted">Revisa y decide sobre esta solicitud de eliminación</p>
+    </div>
+    <a href="{% url 'listar_solicitudes_eliminacion' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-2"></i>Volver a Solicitudes
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Información de la Solicitud -->
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Detalles de la Solicitud
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Solicitante:</label>
+                            <div class="form-control-plaintext">
+                                {{ solicitud.usuario_solicitante.get_full_name|default:solicitud.usuario_solicitante.username }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Fecha de Solicitud:</label>
+                            <div class="form-control-plaintext">
+                                {{ solicitud.fecha_solicitud|date:"d/m/Y H:i" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Motivo de la Solicitud:</label>
+                    <div class="form-control-plaintext bg-light p-3 rounded">
+                        {{ solicitud.motivo }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Información de la Transacción -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-receipt me-2"></i>Transacción a Eliminar
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Tipo:</label>
+                            <div class="form-control-plaintext">
+                                <span class="badge bg-{% if solicitud.transaccion.tipo == 'ingreso' %}success{% else %}danger{% endif %} fs-6">
+                                    {{ solicitud.transaccion.get_tipo_display }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Categoría:</label>
+                            <div class="form-control-plaintext">
+                                {{ solicitud.transaccion.categoria.nombre }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Monto:</label>
+                            <div class="form-control-plaintext">
+                                <span class="fs-5 fw-bold">{{ solicitud.transaccion.monto_formateado }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Fecha:</label>
+                            <div class="form-control-plaintext">
+                                {{ solicitud.transaccion.fecha_transaccion|date:"d/m/Y" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Descripción:</label>
+                    <div class="form-control-plaintext">
+                        {{ solicitud.transaccion.descripcion }}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Referencia:</label>
+                    <div class="form-control-plaintext">
+                        {{ solicitud.transaccion.referencia|default:"Sin referencia" }}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Creado por:</label>
+                    <div class="form-control-plaintext">
+                        {{ solicitud.transaccion.usuario_registro.get_full_name|default:solicitud.transaccion.usuario_registro.username }}
+                        <small class="text-muted">el {{ solicitud.transaccion.fecha_registro|date:"d/m/Y H:i" }}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Formulario de Decisión -->
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-gavel me-2"></i>Tomar Decisión
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Comentario (opcional):</label>
+                        <textarea name="comentario" class="form-control" rows="4" placeholder="Agrega un comentario sobre tu decisión..."></textarea>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" name="accion" value="aprobar" class="btn btn-success btn-lg">
+                            <i class="fas fa-check me-2"></i>Aprobar Eliminación
+                        </button>
+                        
+                        <button type="submit" name="accion" value="rechazar" class="btn btn-danger btn-lg">
+                            <i class="fas fa-times me-2"></i>Rechazar Solicitud
+                        </button>
+                        
+                        <a href="{% url 'listar_solicitudes_eliminacion' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Volver
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Información Adicional -->
+        <div class="card mt-3">
+            <div class="card-header bg-light">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-info-circle me-2"></i>Información
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info mb-0">
+                    <small>
+                        <strong>Aprobar:</strong> La transacción será eliminada permanentemente del sistema.
+                        <br><br>
+                        <strong>Rechazar:</strong> La transacción se mantendrá y el solicitante será notificado.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

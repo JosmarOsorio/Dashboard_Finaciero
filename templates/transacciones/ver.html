@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Ver Transacción #{{ transaccion.id }} - Inversiones Omega{% endblock %}
+
+{% block extra_css %}
+<style>
+    .transaction-card {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        border-left: 4px solid #007bff;
+    }
+    
+    .transaction-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    
+    .transaction-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        margin-right: 20px;
+    }
+    
+    .transaction-icon.ingreso {
+        background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+        color: white;
+    }
+    
+    .transaction-icon.gasto {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+    }
+    
+    .transaction-title {
+        flex-grow: 1;
+    }
+    
+    .transaction-title h4 {
+        margin-bottom: 5px;
+    }
+    
+    .transaction-title p {
+        margin-bottom: 0;
+        color: #6c757d;
+    }
+    
+    .detail-table {
+        background: white;
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+    }
+    
+    .detail-table th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+        color: #495057;
+        width: 200px;
+        border-right: 1px solid #dee2e6;
+    }
+    
+    .detail-table td {
+        color: #495057;
+    }
+    
+    .tasa-info {
+        background: #fff3cd;
+        border: 1px solid #ffeaa7;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 15px;
+    }
+    
+    .transaction-id-badge {
+        background: #e9ecef;
+        color: #495057;
+        font-weight: bold;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 1rem;
+        margin-left: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-0">
+            Detalles de Transacción
+            <span class="transaction-id-badge">#{{ transaccion.id }}</span>
+        </h1>
+        <p class="text-muted">Información completa de la transacción</p>
+    </div>
+    <a href="{% url 'listar_transacciones' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Tarjeta principal de la transacción -->
+        <div class="transaction-card">
+            <div class="transaction-header">
+                <div class="transaction-icon {{ transaccion.tipo }}">
+                    <i class="fas fa-{% if transaccion.tipo == 'ingreso' %}arrow-up{% else %}arrow-down{% endif %}"></i>
+                </div>
+                <div class="transaction-title">
+                    <h4>{{ transaccion.categoria.nombre }}</h4>
+                    <p>{{ transaccion.descripcion }}</p>
+                </div>
+                <div class="transaction-amount text-end">
+                    <h3 class="mb-0 {% if transaccion.tipo == 'ingreso' %}text-success{% else %}text-danger{% endif %}">
+                        {{ transaccion.monto_formateado }}
+                    </h3>
+                    {% if transaccion.divisa != 'VES' %}
+                        <p class="text-muted mb-0">{{ transaccion.monto_ves_formateado }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Tabla de información completa -->
+            <table class="table table-striped detail-table">
+                <tbody>
+                    <tr>
+                        <th>ID de Transacción</th>
+                        <td><strong>#{{ transaccion.id }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th>Tipo de Transacción</th>
+                        <td>
+                            <span class="badge bg-{% if transaccion.tipo == 'ingreso' %}success{% else %}danger{% endif %}">
+                                <i class="fas fa-{% if transaccion.tipo == 'ingreso' %}arrow-up{% else %}arrow-down{% endif %} me-1"></i>
+                                {{ transaccion.get_tipo_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Categoría</th>
+                        <td>{{ transaccion.categoria.nombre }}</td>
+                    </tr>
+                    <tr>
+                        <th>Descripción</th>
+                        <td>{{ transaccion.descripcion }}</td>
+                    </tr>
+                    <tr>
+                        <th>Fecha de Transacción</th>
+                        <td>{{ transaccion.fecha_transaccion|date:"d/m/Y" }}</td>
+                    </tr>
+                    <tr>
+                        <th>Monto</th>
+                        <td><strong>{{ transaccion.monto_formateado }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th>Divisa</th>
+                        <td>{{ transaccion.get_divisa_display }}</td>
+                    </tr>
+                    {% if transaccion.divisa != 'VES' %}
+                    <tr>
+                        <th>Monto en Bolívares</th>
+                        <td>{{ transaccion.monto_ves_formateado }}</td>
+                    </tr>
+                    <tr>
+                        <th>Tasa de Cambio Utilizada</th>
+                        <td>1 {{ transaccion.divisa }} = {{ transaccion.tasa_cambio_usada }} VES</td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <th>Método de Pago</th>
+                        <td>
+                            <span class="badge bg-{% if transaccion.metodo_pago == 'efectivo' %}secondary{% else %}info{% endif %}">
+                                <i class="fas fa-{% if transaccion.metodo_pago == 'efectivo' %}money-bill{% else %}university{% endif %} me-1"></i>
+                                {{ transaccion.get_metodo_pago_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% if transaccion.referencia %}
+                    <tr>
+                        <th>Referencia</th>
+                        <td>{{ transaccion.referencia }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if transaccion.metodo_pago == 'transferencia' %}
+                    <tr>
+                        <th>Banco de Origen</th>
+                        <td>
+                            {% if transaccion.banco_origen %}
+                                {{ transaccion.banco_origen.nombre }}
+                            {% elif transaccion.banco_origen_otro %}
+                                {{ transaccion.banco_origen_otro }} <small class="text-muted">(Otro)</small>
+                            {% else %}
+                                <span class="text-muted">No especificado</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Banco de Destino</th>
+                        <td>
+                            {% if transaccion.banco_destino %}
+                                {{ transaccion.banco_destino.nombre }}
+                            {% elif transaccion.banco_destino_otro %}
+                                {{ transaccion.banco_destino_otro }} <small class="text-muted">(Otro)</small>
+                            {% else %}
+                                <span class="text-muted">No especificado</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <th>Registrado por</th>
+                        <td>{{ transaccion.usuario_registro.get_full_name|default:transaccion.usuario_registro.username }}</td>
+                    </tr>
+                    <tr>
+                        <th>Fecha de Registro</th>
+                        <td>{{ transaccion.fecha_registro|date:"d/m/Y H:i" }}</td>
+                    </tr>
+                    <tr>
+                        <th>Última Actualización</th>
+                        <td>{{ transaccion.fecha_actualizacion|date:"d/m/Y H:i" }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            {% if transaccion.divisa != 'VES' %}
+            <div class="tasa-info">
+                <p class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <small>Esta transacción utiliza la tasa de cambio que estaba vigente en el momento de su creación para preservar el valor histórico.</small>
+                </p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

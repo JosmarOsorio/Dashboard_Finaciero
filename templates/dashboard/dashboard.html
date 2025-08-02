@@ -1,0 +1,1022 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Inversiones Omega{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-card {
+        background: #fff;
+        border-radius: 15px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        border: none;
+        transition: all 0.3s ease;
+        overflow: hidden;
+    }
+
+    .dashboard-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    .metric-card {
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Colores específicos para cada métrica */
+    .metric-card.balance-positive {
+        background: linear-gradient(135deg, #4facfe 0%, #27c7cf 100%);
+    }
+
+    .metric-card.balance-negative {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .metric-card.ingresos {
+        background: linear-gradient(135deg, #11998e 0%, #2fcc6b 100%);
+    }
+
+    .metric-card.gastos {
+        background: linear-gradient(135deg, #da0e4b 0%, #d35e30 100%);
+    }
+
+    .metric-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 100px;
+        height: 100px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+        transform: translate(30px, -30px);
+    }
+
+    .metric-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin: 10px 0;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .metric-label {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-weight: 500;
+    }
+
+    .metric-icon {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        font-size: 2rem;
+        opacity: 0.3;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 300px;
+        margin-bottom: 20px;
+    }
+
+    .chart-container.small {
+        height: 200px;
+    }
+
+    .filter-card {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 30px;
+        border: none;
+    }
+
+    .loading-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.9);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        border-radius: 15px;
+    }
+
+    .btn-modern {
+        border-radius: 25px;
+        padding: 10px 25px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        transition: all 0.3s ease;
+        border: none;
+    }
+
+    .btn-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+    }
+
+    @media (max-width: 768px) {
+        .chart-container {
+            height: 250px;
+        }
+
+        .metric-card {
+            padding: 20px;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h2 mb-2">
+                    <i class="fas fa-tachometer-alt me-3"></i>Dashboard
+                </h1>
+            </div>
+            <div class="text-end">
+                <div class="h5 mb-1" id="currentDate"></div>
+                <small class="opacity-75">Última actualización</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros de Búsqueda -->
+    <div class="filter-card">
+        <h6 class="mb-3 fw-bold">
+            <i class="fas fa-filter me-2"></i>Filtros de Análisis
+        </h6>
+        <form id="filterForm" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Desde</label>
+                <input type="date" class="form-control" id="fecha_desde" name="fecha_desde">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Hasta</label>
+                <input type="date" class="form-control" id="fecha_hasta" name="fecha_hasta">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Tipo</label>
+                <select class="form-select" id="tipo" name="tipo">
+                    <option value="">Todos</option>
+                    <option value="ingreso">Ingresos</option>
+                    <option value="gasto">Gastos</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Categoría</label>
+                <select class="form-select" id="categoria" name="categoria">
+                    <option value="">Todas</option>
+                    {% for categoria in categorias_disponibles %}
+                    <option value="{{ categoria.id }}">{{ categoria.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-modern">
+                        <i class="fas fa-search"></i> Filtrar
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-modern" onclick="resetFilters()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Métricas Principales -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="metric-card {% if balance_total >= 0 %}balance-positive{% else %}balance-negative{% endif %}">
+                <div class="metric-icon">
+                    <i class="fas fa-wallet"></i>
+                </div>
+                <div class="metric-label">Balance Total</div>
+                <div class="metric-value" id="balanceTotal">
+                    Bs. {{ balance_total|floatformat:2 }}
+                </div>
+                <small class="opacity-75">Patrimonio actual</small>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="metric-card ingresos">
+                <div class="metric-icon">
+                    <i class="fas fa-arrow-up"></i>
+                </div>
+                <div class="metric-label">Ingresos del Mes</div>
+                <div class="metric-value" id="totalIngresos">
+                    Bs. {{ ingresos_mes|floatformat:2 }}
+                </div>
+                <small class="opacity-75">Entradas de dinero</small>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="metric-card gastos">
+                <div class="metric-icon">
+                    <i class="fas fa-arrow-down"></i>
+                </div>
+                <div class="metric-label">Gastos del Mes</div>
+                <div class="metric-value" id="totalGastos">
+                    Bs. {{ gastos_mes|floatformat:2 }}
+                </div>
+                <small class="opacity-75">Salidas de dinero</small>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="metric-card {% if balance_mes >= 0 %}balance-positive{% else %}balance-negative{% endif %}">
+                <div class="metric-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="metric-label">Balance del Mes</div>
+                <div class="metric-value">
+                    Bs. {{ balance_mes|floatformat:2 }}
+                </div>
+                <small class="opacity-75">Resultado mensual</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráficos Principales -->
+    <div class="row mb-4">
+        <!-- Gráfico de Tendencias Mensuales -->
+        <div class="col-lg-8 mb-4">
+            <div class="dashboard-card">
+                <div class="card-header bg-transparent border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 fw-bold text-primary">
+                        <i class="fas fa-chart-line me-2"></i>Tendencia Mensual
+                    </h6>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-primary active"
+                            onclick="changeChartType('line')">Línea</button>
+                        <button type="button" class="btn btn-outline-primary"
+                            onclick="changeChartType('bar')">Barras</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="trendChart"></canvas>
+                        <div id="trendLoading" class="loading-overlay" style="display: none;">
+                            <div class="spinner-border text-primary" role="status"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráfico de Gastos por Categoría -->
+        <div class="col-lg-4 mb-4">
+            <div class="dashboard-card">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <h6 class="m-0 fw-bold text-primary">
+                        <i class="fas fa-chart-pie me-2"></i>Gastos por Categoría
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container small">
+                        <canvas id="expenseCategoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Segunda Fila de Gráficos -->
+    <div class="row mb-4">
+        <!-- Gráfico de Área Semanal -->
+        <div class="col-lg-8 mb-4">
+            <div class="dashboard-card">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <h6 class="m-0 fw-bold text-primary">
+                        <i class="fas fa-chart-area me-2"></i>Flujo Semanal
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="weeklyChart"></canvas>
+                        <div id="weeklyLoading" class="loading-overlay" style="display: none;">
+                            <div class="spinner-border text-primary" role="status"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráfico de Ingresos por Categoría -->
+        <div class="col-lg-4 mb-4">
+            <div class="dashboard-card">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <h6 class="m-0 fw-bold text-primary">
+                        <i class="fas fa-chart-pie me-2"></i>Ingresos por Categoría
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container small">
+                        <canvas id="incomeCategoryChart"></canvas>
+                        <div id="categoryLoading" class="loading-overlay" style="display: none;">
+                            <div class="spinner-border text-primary" role="status"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenido Inferior -->
+    <div class="row">
+        <!-- Transacciones Recientes -->
+        <div class="col-lg-8 mb-4">
+            <div class="dashboard-card">
+                <div class="card-header bg-transparent border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 fw-bold text-primary">
+                        <i class="fas fa-clock me-2"></i>Actividad Reciente
+                    </h6>
+                    <a href="/transacciones/" class="btn btn-primary btn-sm btn-modern">
+                        <i class="fas fa-list me-1"></i>Ver Todas
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if transacciones_recientes %}
+                    <div class="table-responsive">
+                        <table class="table table-borderless">
+                            <thead>
+                                <tr>
+                                    <th class="fw-semibold">Fecha</th>
+                                    <th class="fw-semibold">Tipo</th>
+                                    <th class="fw-semibold">Descripción</th>
+                                    <th class="fw-semibold">Monto</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transaccion in transacciones_recientes %}
+                                <tr>
+                                    <td>{{ transaccion.fecha_transaccion|date:"d/m/Y" }}</td>
+                                    <td>
+                                        {% if transaccion.tipo == 'ingreso' %}
+                                        <span class="badge bg-success rounded-pill">
+                                            <i class="fas fa-arrow-up me-1"></i>Ingreso
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-danger rounded-pill">
+                                            <i class="fas fa-arrow-down me-1"></i>Gasto
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="text-truncate" style="max-width: 200px;"
+                                            title="{{ transaccion.descripcion }}">
+                                            <strong>{{ transaccion.descripcion }}</strong>
+                                        </div>
+                                        <small class="text-muted">{{ transaccion.categoria.nombre }}</small>
+                                    </td>
+                                    <td>
+                                        <strong
+                                            class="{% if transaccion.tipo == 'ingreso' %}text-success{% else %}text-danger{% endif %}">
+                                            Bs. {{ transaccion.monto_ves|floatformat:2 }}
+                                        </strong>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-inbox fa-4x mb-3 opacity-25"></i>
+                        <h5>No hay transacciones registradas</h5>
+                        <p>Comienza agregando tu primera transacción</p>
+                        <a href="/transacciones/nueva/" class="btn btn-primary btn-modern">
+                            <i class="fas fa-plus me-2"></i>Crear Primera Transacción
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel de Acciones -->
+        <div class="col-lg-4 mb-4">
+            <!-- Acciones Rápidas -->
+            <div class="dashboard-card mb-4">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <h6 class="m-0 fw-bold text-primary">
+                        <i class="fas fa-bolt me-2"></i>Acciones Rápidas
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-3">
+                        <a href="/transacciones/nueva/" class="btn btn-success btn-modern">
+                            <i class="fas fa-plus-circle me-2"></i>Nueva Transacción
+                        </a>
+                        <a href="/transacciones/" class="btn btn-info btn-modern">
+                            <i class="fas fa-list me-2"></i>Ver Transacciones
+                        </a>
+                        {% if user.usuario.rol == 'supervisor' %}
+                        <a href="/usuarios/gestionar/" class="btn btn-warning btn-modern">
+                            <i class="fas fa-users me-2"></i>Gestionar Usuarios
+                        </a>
+                        {% endif %}
+                        <a href="#" class="btn btn-primary btn-modern" onclick="generateReport()">
+                            <i class="fas fa-file-alt me-2"></i>Generar Reportes
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resumen del Mes -->
+            <div class="dashboard-card">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <h6 class="m-0 fw-bold text-primary">
+                        <i class="fas fa-calendar-alt me-2"></i>Resumen Mensual
+                    </h6>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-4">
+                        <h3 class="{% if balance_mes >= 0 %}text-success{% else %}text-danger{% endif %} mb-1">
+                            Bs. {{ balance_mes|floatformat:2 }}
+                        </h3>
+                        <p class="text-muted mb-0">Balance del mes</p>
+                    </div>
+
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <div class="border-end">
+                                <div class="text-success mb-2">
+                                    <i class="fas fa-arrow-up fa-2x"></i>
+                                </div>
+                                <small class="text-muted d-block">Ingresos</small>
+                                <strong class="text-success">Bs. {{ ingresos_mes|floatformat:0 }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-danger mb-2">
+                                <i class="fas fa-arrow-down fa-2x"></i>
+                            </div>
+                            <small class="text-muted d-block">Gastos</small>
+                            <strong class="text-danger">Bs. {{ gastos_mes|floatformat:0 }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Datos JSON para JavaScript -->
+<script id="dashboard-data" type="application/json">
+{
+    "temporal": {{ datos_mensuales_json|default:"[]"|safe }},
+    "categorias_ingresos": {{ categorias_ingresos_json|default:"[]"|safe }},
+    "categorias_gastos": {{ categorias_gastos_json|default:"[]"|safe }},
+    "divisas": {{ divisas_chart_json|default:"[]"|safe }},
+    "semanales": {{ datos_semanales_json|default:"[]"|safe }},
+    "dashboard_data_url": "{% url 'dashboard_data' %}"
+}
+</script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Variables globales
+    let trendChart, incomeCategoryChart, expenseCategoryChart, weeklyChart;
+    let currentChartType = 'line';
+    let dashboardConfig = {};
+
+    // Leer datos desde el script JSON
+    function getDashboardData() {
+        try {
+            const dataScript = document.getElementById('dashboard-data');
+            if (dataScript) {
+                const data = JSON.parse(dataScript.textContent);
+                dashboardConfig = data; // Guardar configuración global
+                console.log('Datos del dashboard cargados:', data);
+                return {
+                    temporal: Array.isArray(data.temporal) ? data.temporal : [],
+                    categorias_ingresos: Array.isArray(data.categorias_ingresos) ? data.categorias_ingresos : [],
+                    categorias_gastos: Array.isArray(data.categorias_gastos) ? data.categorias_gastos : [],
+                    divisas: Array.isArray(data.divisas) ? data.divisas : [],
+                    semanales: Array.isArray(data.semanales) ? data.semanales : []
+                };
+            }
+        } catch (e) {
+            console.warn('Error al cargar datos del dashboard:', e);
+        }
+
+        // Datos por defecto
+        return {
+            temporal: [],
+            categorias_ingresos: [],
+            categorias_gastos: [],
+            divisas: [],
+            semanales: []
+        };
+    }
+
+    let chartData = getDashboardData();
+
+    // Inicializar cuando el DOM esté listo
+    document.addEventListener('DOMContentLoaded', function () {
+        // Mostrar fecha actual
+        const currentDateElement = document.getElementById('currentDate');
+        if (currentDateElement) {
+            currentDateElement.textContent = new Date().toLocaleDateString('es-ES', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        // Inicializar gráficos
+        initCharts();
+
+        // Configurar formulario de filtros
+        const filterForm = document.getElementById('filterForm');
+        if (filterForm) {
+            filterForm.addEventListener('submit', handleFilterSubmit);
+        }
+    });
+
+    // Inicializar gráficos
+    function initCharts() {
+        initTrendChart();
+        initIncomeCategoryChart();
+        initExpenseCategoryChart();
+        initWeeklyChart();
+    }
+
+    // Gráfico de tendencias mejorado
+    function initTrendChart() {
+        const ctx = document.getElementById('trendChart');
+        if (!ctx) return;
+
+        const labels = chartData.temporal.map(item => item.mes);
+        const ingresosData = chartData.temporal.map(item => item.ingresos || 0);
+        const gastosData = chartData.temporal.map(item => item.gastos || 0);
+
+        if (trendChart) {
+            trendChart.destroy();
+        }
+
+        trendChart = new Chart(ctx.getContext('2d'), {
+            type: currentChartType,
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Ingresos',
+                    data: ingresosData,
+                    borderColor: '#28a745', // Verde sólido para la línea/borde
+                    backgroundColor: currentChartType === 'bar'
+                        ? '#28a745' // Verde sólido para barras
+                        : 'rgba(40, 167, 69, 0.2)', // Verde con transparencia para gráfico de línea
+                    tension: 0.4,
+                    fill: currentChartType === 'line',
+                    borderWidth: 3
+                }, {
+                    label: 'Gastos',
+                    data: gastosData,
+                    borderColor: '#dc3545', // Rojo sólido para la línea/borde
+                    backgroundColor: currentChartType === 'bar'
+                        ? '#dc3545' // Rojo sólido para barras
+                        : 'rgba(220, 53, 69, 0.2)', // Rojo con transparencia para gráfico de línea
+                    tension: 0.4,
+                    fill: currentChartType === 'line',
+                    borderWidth: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true,
+                            padding: 20
+                        }
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        borderColor: '#667eea',
+                        borderWidth: 1,
+                        callbacks: {
+                            label: function (context) {
+                                return context.dataset.label + ': Bs. ' + context.parsed.y.toLocaleString('es-ES', { minimumFractionDigits: 2 });
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0,0,0,0.05)'
+                        },
+                        ticks: {
+                            callback: function (value) {
+                                return 'Bs. ' + value.toLocaleString('es-ES');
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                interaction: {
+                    mode: 'nearest',
+                    axis: 'x',
+                    intersect: false
+                }
+            }
+        });
+    }
+
+    // Gráfico de ingresos por categoría
+    function initIncomeCategoryChart() {
+        const ctx = document.getElementById('incomeCategoryChart');
+        if (!ctx) return;
+
+        if (chartData.categorias_ingresos.length === 0) {
+            const container = ctx.parentElement;
+            container.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-chart-pie fa-3x mb-3 opacity-25"></i><p>No hay datos de ingresos disponibles</p></div>';
+            return;
+        }
+
+        const labels = chartData.categorias_ingresos.map(item => item.categoria__nombre);
+        const data = chartData.categorias_ingresos.map(item => item.total);
+
+        const colors = ['#11998e', '#38ef7d', '#4facfe', '#00f2fe', '#43e97b', '#38f9d7', '#667eea', '#764ba2'];
+
+        if (incomeCategoryChart) {
+            incomeCategoryChart.destroy();
+        }
+
+        incomeCategoryChart = new Chart(ctx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: colors.slice(0, data.length),
+                    borderWidth: 0,
+                    hoverBorderWidth: 3,
+                    hoverBorderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            usePointStyle: true,
+                            font: {
+                                size: 12
+                            }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        callbacks: {
+                            label: function (context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                return context.label + ': ' + percentage + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Gráfico de gastos por categoría
+    function initExpenseCategoryChart() {
+        const ctx = document.getElementById('expenseCategoryChart');
+        if (!ctx) return;
+
+        if (chartData.categorias_gastos.length === 0) {
+            const container = ctx.parentElement;
+            container.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-chart-pie fa-3x mb-3 opacity-25"></i><p>No hay datos de gastos disponibles</p></div>';
+            return;
+        }
+
+        const labels = chartData.categorias_gastos.map(item => item.categoria__nombre);
+        const data = chartData.categorias_gastos.map(item => item.total);
+
+        const colors = ['#fa709a', '#fee140', '#f093fb', '#f5576c', '#ff9a9e', '#fecfef', '#ffecd2', '#fcb69f'];
+
+        if (expenseCategoryChart) {
+            expenseCategoryChart.destroy();
+        }
+
+        expenseCategoryChart = new Chart(ctx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: colors.slice(0, data.length),
+                    borderWidth: 0,
+                    hoverBorderWidth: 3,
+                    hoverBorderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            usePointStyle: true,
+                            font: {
+                                size: 12
+                            }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        callbacks: {
+                            label: function (context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                return context.label + ': ' + percentage + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Gráfico semanal de área
+    function initWeeklyChart() {
+        const ctx = document.getElementById('weeklyChart');
+        if (!ctx) return;
+
+        console.log('Datos semanales:', chartData.semanales);
+
+        if (chartData.semanales.length === 0) {
+            const container = ctx.parentElement;
+            container.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-chart-area fa-3x mb-3 opacity-25"></i><p>No hay datos semanales disponibles</p></div>';
+            return;
+        }
+
+        const labels = chartData.semanales.map(item => item.semana);
+        const ingresosData = chartData.semanales.map(item => item.ingresos || 0);
+        const gastosData = chartData.semanales.map(item => item.gastos || 0);
+
+        if (weeklyChart) {
+            weeklyChart.destroy();
+        }
+
+        weeklyChart = new Chart(ctx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Ingresos',
+                    data: ingresosData,
+                    borderColor: '#28a745',  // Verde (Bootstrap success)
+                    backgroundColor: 'rgba(40, 167, 69, 0.2)',  // Verde con 20% transparencia
+                    tension: 0.4,
+                    fill: true,
+                    borderWidth: 3,
+                    pointBackgroundColor: '#28a745',  // Puntos verdes
+                    pointBorderColor: '#fff',  // Borde blanco para los puntos
+                    pointBorderWidth: 2,
+                    pointRadius: 6
+                }, {
+                    label: 'Gastos',
+                    data: gastosData,
+                    borderColor: '#dc3545',  // Rojo (Bootstrap danger)
+                    backgroundColor: 'rgba(220, 53, 69, 0.2)',  // Rojo con 20% transparencia
+                    tension: 0.4,
+                    fill: true,
+                    borderWidth: 3,
+                    pointBackgroundColor: '#dc3545',  // Puntos rojos
+                    pointBorderColor: '#fff',  // Borde blanco para los puntos
+                    pointBorderWidth: 2,
+                    pointRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true,
+                            padding: 20
+                        }
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        callbacks: {
+                            label: function (context) {
+                                return context.dataset.label + ': Bs. ' + context.parsed.y.toLocaleString('es-ES', { minimumFractionDigits: 2 });
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0,0,0,0.05)'
+                        },
+                        ticks: {
+                            callback: function (value) {
+                                return 'Bs. ' + value.toLocaleString('es-ES');
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                interaction: {
+                    mode: 'nearest',
+                    axis: 'x',
+                    intersect: false
+                }
+            }
+        });
+    }
+
+    // Cambiar tipo de gráfico
+    function changeChartType(type) {
+        currentChartType = type;
+
+        // Actualizar botones activos
+        document.querySelectorAll('.btn-group .btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        // Recrear gráfico
+        initTrendChart();
+    }
+
+    // Manejar envío de filtros
+    function handleFilterSubmit(e) {
+        e.preventDefault();
+
+        const formData = new FormData(e.target);
+        const params = new URLSearchParams(formData);
+
+        console.log('Enviando filtros:', Object.fromEntries(formData));
+
+        // Mostrar indicadores de carga
+        const trendLoading = document.getElementById('trendLoading');
+        const categoryLoading = document.getElementById('categoryLoading');
+        const weeklyLoading = document.getElementById('weeklyLoading');
+
+        if (trendLoading) trendLoading.style.display = 'flex';
+        if (categoryLoading) categoryLoading.style.display = 'flex';
+        if (weeklyLoading) weeklyLoading.style.display = 'flex';
+
+        // Usar la URL desde la configuración
+        const url = dashboardConfig.dashboard_data_url;
+        console.log('URL de datos:', url);
+
+        // Hacer petición AJAX
+        fetch(url + '?' + params.toString())
+            .then(response => {
+                console.log('Respuesta recibida:', response.status);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Datos recibidos:', data);
+                if (data.success) {
+                    updateCharts(data.data);
+                    updateStats(data.data);
+                } else {
+                    console.error('Error:', data.error);
+                    alert('Error al cargar los datos: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error de conexión: ' + error.message);
+            })
+            .finally(() => {
+                // Ocultar indicadores de carga
+                if (trendLoading) trendLoading.style.display = 'none';
+                if (categoryLoading) categoryLoading.style.display = 'none';
+                if (weeklyLoading) weeklyLoading.style.display = 'none';
+            });
+    }
+
+    // Actualizar gráficos con nuevos datos
+    function updateCharts(data) {
+        if (!data) return;
+
+        console.log('Actualizando gráficos con:', data);
+
+        // Actualizar datos globales
+        chartData.temporal = data.temporal || [];
+        chartData.categorias_ingresos = data.categorias_ingresos || [];
+        chartData.categorias_gastos = data.categorias_gastos || [];
+        chartData.semanales = data.semanales || [];
+
+        // Recrear todos los gráficos
+        initTrendChart();
+        initIncomeCategoryChart();
+        initExpenseCategoryChart();
+        initWeeklyChart();
+    }
+
+    // Actualizar estadísticas
+    function updateStats(data) {
+        if (!data) return;
+
+        const balanceTotal = document.getElementById('balanceTotal');
+        const totalIngresos = document.getElementById('totalIngresos');
+        const totalGastos = document.getElementById('totalGastos');
+
+        if (balanceTotal) {
+            balanceTotal.textContent = 'Bs. ' + (data.balance_total || 0).toLocaleString('es-ES', { minimumFractionDigits: 2 });
+        }
+
+        if (totalIngresos) {
+            totalIngresos.textContent = 'Bs. ' + (data.ingresos_total || 0).toLocaleString('es-ES', { minimumFractionDigits: 2 });
+        }
+
+        if (totalGastos) {
+            totalGastos.textContent = 'Bs. ' + (data.gastos_total || 0).toLocaleString('es-ES', { minimumFractionDigits: 2 });
+        }
+    }
+
+    // Resetear filtros
+    function resetFilters() {
+        const filterForm = document.getElementById('filterForm');
+        if (filterForm) {
+            filterForm.reset();
+        }
+        location.reload();
+    }
+
+    // Generar reportes (funcionalidad futura)
+    function generateReport() {
+        alert('Funcionalidad de generación de reportes próximamente disponible');
+    }
+</script>
+{% endblock %}

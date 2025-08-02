@@ -1,0 +1,718 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Transacciones - Inversiones Omega{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Estilos para las tarjetas de estadísticas */
+    .stats-card {
+        border: none;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        transition: transform 0.2s;
+        color: white;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    /* Verde para Ingresos */
+    .stats-card.success {
+        background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+    }
+
+    /* Rojo para Gastos */
+    .stats-card.danger {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+    }
+
+    /* Azul para Balance */
+    .stats-card.info {
+        background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+    }
+
+    /* Amarillo para Balance negativo */
+    .stats-card.warning {
+        background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+    }
+
+    /* Púrpura para Total Transacciones */
+    .stats-card.primary {
+        background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    }
+
+    .stats-card .icon {
+        font-size: 2rem;
+        opacity: 0.8;
+    }
+
+    .stats-card h3 {
+        font-size: 2.5rem;
+        font-weight: bold;
+        margin: 0;
+    }
+
+    .stats-card h6 {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        margin: 0;
+    }
+    
+    /* Estilos para el botón de acciones */
+    .btn-actions {
+        min-width: 100px;
+    }
+    
+    /* Estilos mejorados para el modal */
+    .modal-content {
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        border: none;
+    }
+    
+    .modal-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px 15px 0 0;
+        padding: 20px 25px;
+    }
+    
+    .modal-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+    
+    .btn-close {
+        filter: invert(1);
+    }
+    
+    .modal-body {
+        padding: 25px;
+    }
+    
+    .modal .btn {
+        padding: 12px 20px;
+        font-size: 1rem;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+    
+    .modal .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    
+    .transaction-info-card {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 20px;
+        border-left: 4px solid #667eea;
+    }
+    
+    .transaction-info-card .transaction-avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.5rem;
+    }
+
+    /* Estilos para ordenamiento */
+    .sort-header {
+        cursor: pointer;
+        user-select: none;
+        position: relative;
+        padding: 8px 12px;
+        border-radius: 4px;
+        transition: all 0.2s ease;
+        color: white;
+        text-decoration: none;
+        display: inline-block;
+        width: 100%;
+    }
+
+    .sort-header:hover {
+        background-color: rgba(255,255,255,0.1);
+        color: white;
+        text-decoration: none;
+    }
+
+    .sort-icon {
+        margin-left: 8px;
+        opacity: 0.6;
+        transition: opacity 0.2s;
+        font-size: 0.8rem;
+    }
+
+    .sort-header:hover .sort-icon {
+        opacity: 1;
+    }
+
+    .sort-active {
+        background-color: rgba(255,255,255,0.2);
+    }
+
+    .sort-active .sort-icon {
+        opacity: 1;
+        color: #ffc107;
+    }
+    
+    /* Estilo para el ID de transacción */
+    .transaction-id {
+        font-weight: bold;
+        color: #6c757d;
+        background-color: #f8f9fa;
+        border-radius: 4px;
+        padding: 2px 6px;
+        font-size: 0.85rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-0">Gestión de Transacciones</h1>
+        <p class="text-muted">Administra todas las transacciones financieras</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-outline-info me-2" onclick="mostrarTasas()">
+            <i class="fas fa-chart-line me-2"></i>Ver Tasas
+        </button>
+        {% if user.rol == 'supervisor' %}
+            <a href="{% url 'listar_solicitudes_eliminacion' %}" class="btn btn-outline-warning me-2">
+                <i class="fas fa-exclamation-triangle me-2"></i>Solicitudes
+            </a>
+            <a href="{% url 'historial_solicitudes_eliminacion' %}" class="btn btn-outline-secondary me-2">
+                <i class="fas fa-history me-2"></i>Historial
+            </a>
+        {% else %}
+            <a href="{% url 'mis_solicitudes_eliminacion' %}" class="btn btn-outline-info me-2">
+                <i class="fas fa-list me-2"></i>Mis Solicitudes
+            </a>
+        {% endif %}
+        <a href="{% url 'nueva_transaccion' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>Nueva Transacción
+        </a>
+    </div>
+</div>
+
+<!-- Estadísticas Rápidas -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stats-card success">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-1">Total Ingresos</h6>
+                    <h3 class="mb-0">Bs. {{ total_ingresos|floatformat:2 }}</h3>
+                </div>
+                <div class="icon">
+                    <i class="fas fa-arrow-up"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stats-card danger">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-1">Total Gastos</h6>
+                    <h3 class="mb-0">Bs. {{ total_gastos|floatformat:2 }}</h3>
+                </div>
+                <div class="icon">
+                    <i class="fas fa-arrow-down"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stats-card {% if balance >= 0 %}info{% else %}warning{% endif %}">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-1">Balance</h6>
+                    <h3 class="mb-0">Bs. {{ balance|floatformat:2 }}</h3>
+                </div>
+                <div class="icon">
+                    <i class="fas fa-balance-scale"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stats-card primary">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-1">Total Transacciones</h6>
+                    <h3 class="mb-0">{{ total_transacciones }}</h3>
+                </div>
+                <div class="icon">
+                    <i class="fas fa-list"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-filter me-2"></i>Filtros de Búsqueda
+        </h6>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-2">
+                <label class="form-label">Tipo</label>
+                <select name="tipo" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="ingreso" {% if filtros.tipo == 'ingreso' %}selected{% endif %}>Ingresos</option>
+                    <option value="gasto" {% if filtros.tipo == 'gasto' %}selected{% endif %}>Gastos</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Categoría</label>
+                <select name="categoria" class="form-select">
+                    <option value="">Todas</option>
+                    {% for categoria in categorias %}
+                        <option value="{{ categoria.id }}" {% if filtros.categoria == categoria.id|stringformat:"s" %}selected{% endif %}>
+                            {{ categoria.nombre }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Usuario</label>
+                <select name="usuario" class="form-select">
+                    <option value="">Todos</option>
+                    {% for usuario in usuarios %}
+                        <option value="{{ usuario.id }}" {% if filtros.usuario == usuario.id|stringformat:"s" %}selected{% endif %}>
+                            {{ usuario.get_full_name|default:usuario.username }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Desde</label>
+                <input type="date" name="fecha_desde" class="form-control" value="{{ filtros.fecha_desde }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Hasta</label>
+                <input type="date" name="fecha_hasta" class="form-control" value="{{ filtros.fecha_hasta }}">
+            </div>
+            <div class="col-md-1">
+                <label class="form-label">Buscar</label>
+                <input type="text" name="buscar" class="form-control" placeholder="Descripción..." value="{{ filtros.buscar }}">
+            </div>
+            <div class="col-md-1">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-flex gap-1">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i>
+                    </button>
+                    <a href="{% url 'listar_transacciones' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times"></i>
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Lista de Transacciones -->
+<div class="card">
+    <div class="card-header">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-list me-2"></i>Lista de Transacciones
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        {% if transacciones %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>
+                                <span class="sort-header {% if filtros.orden == 'fecha_transaccion' or filtros.orden == '-fecha_transaccion' %}sort-active{% endif %}" 
+                                      onclick="ordenarPor('fecha_transaccion')" title="Ordenar por fecha">
+                                    Fecha
+                                    <i class="fas fa-sort sort-icon"></i>
+                                </span>
+                            </th>
+                            <th>Tipo</th>
+                            <th>Categoría</th>
+                            <th>Descripción</th>
+                            <th>
+                                <span class="sort-header {% if filtros.orden == 'monto_ves' or filtros.orden == '-monto_ves' %}sort-active{% endif %}" 
+                                      onclick="ordenarPor('monto_ves')" title="Ordenar por monto">
+                                    Monto
+                                    <i class="fas fa-sort sort-icon"></i>
+                                </span>
+                            </th>
+                            <th>Método de Pago</th>
+                            <th>Usuario</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaccion in transacciones %}
+                            <tr>
+                                <td><span class="transaction-id">#{{ transaccion.id }}</span></td>
+                                <td>{{ transaccion.fecha_transaccion|date:"d/m/Y" }}</td>
+                                <td>
+                                    {% if transaccion.tipo == 'ingreso' %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-arrow-up me-1"></i>Ingreso
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-arrow-down me-1"></i>Gasto
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ transaccion.categoria.nombre }}</td>
+                                <td>
+                                    <div class="text-truncate" style="max-width: 200px;" title="{{ transaccion.descripcion }}">
+                                        {{ transaccion.descripcion }}
+                                    </div>
+                                </td>
+                                <td>
+                                    <strong>{{ transaccion.monto_formateado }}</strong>
+                                    {% if transaccion.divisa != 'VES' %}
+                                        <br><small class="text-muted">{{ transaccion.monto_ves_formateado }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if transaccion.metodo_pago == 'efectivo' %}
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-money-bill me-1"></i>Efectivo
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-info">
+                                            <i class="fas fa-university me-1"></i>Transferencia
+                                        </span>
+                                        <br>
+                                        <small class="text-muted">
+                                            {{ transaccion.banco_origen_nombre }} → {{ transaccion.banco_destino_nombre }}
+                                        </small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ transaccion.usuario_registro.get_full_name|default:transaccion.usuario_registro.username }}</td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-outline-primary btn-sm btn-actions" data-bs-toggle="modal" data-bs-target="#actionsModal{{ transaccion.id }}">
+                                        <i class="fas fa-cogs me-1"></i> Acciones
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Paginación -->
+            {% if page_obj.has_other_pages %}
+                <div class="card-footer">
+                    <nav aria-label="Paginación de transacciones">
+                        <ul class="pagination justify-content-center mb-0">
+                            {% if page_obj.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=1{% for key, value in filtros.items %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Primera</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in filtros.items %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Anterior</a>
+                                </li>
+                            {% endif %}
+                            
+                            <li class="page-item active">
+                                <span class="page-link">
+                                    Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                                </span>
+                            </li>
+                            
+                            {% if page_obj.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in filtros.items %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Siguiente</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in filtros.items %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Última</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                {% if filtros.tipo or filtros.categoria or filtros.usuario or filtros.fecha_desde or filtros.fecha_hasta or filtros.buscar %}
+                    <h5 class="text-muted">No se encontraron transacciones con los criterios de búsqueda</h5>
+                    <p class="text-muted">Intenta con otros filtros o limpia la búsqueda para ver todas las transacciones.</p>
+                    <a href="{% url 'listar_transacciones' %}" class="btn btn-primary">
+                        <i class="fas fa-times-circle me-2"></i>Limpiar Filtros
+                    </a>
+                {% else %}
+                    <h5 class="text-muted">No hay transacciones registradas</h5>
+                    <p class="text-muted">Comienza registrando tu primera transacción financiera.</p>
+                    <a href="{% url 'nueva_transaccion' %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Crear Primera Transacción
+                    </a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal de Tasas de Cambio -->
+<div class="modal fade" id="tasasModal" tabindex="-1" aria-labelledby="tasasModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tasasModalLabel">
+                    <i class="fas fa-chart-line me-2"></i>Tasas de Cambio Actuales
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="tasasContent">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Cargando...</span>
+                        </div>
+                        <p class="mt-2">Cargando tasas de cambio...</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-primary" onclick="actualizarTasasModal()">
+                    <i class="fas fa-sync-alt me-2"></i>Actualizar
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modales de acciones para cada transacción -->
+{% for transaccion in transacciones %}
+<div class="modal fade" id="actionsModal{{ transaccion.id }}" tabindex="-1" aria-labelledby="actionsModalLabel{{ transaccion.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="actionsModalLabel{{ transaccion.id }}">
+                    <i class="fas fa-cogs me-2"></i>Gestionar Transacción #{{ transaccion.id }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Información de la transacción -->
+                <div class="transaction-info-card">
+                    <div class="d-flex align-items-center">
+                        <div class="transaction-avatar me-3">
+                            <i class="fas fa-{% if transaccion.tipo == 'ingreso' %}arrow-up{% else %}arrow-down{% endif %}"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="mb-1 fw-bold">{{ transaccion.categoria.nombre }}</h6>
+                            <p class="mb-1 text-muted">{{ transaccion.descripcion|truncatechars:50 }}</p>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <span class="badge bg-{% if transaccion.tipo == 'ingreso' %}success{% else %}danger{% endif %}">
+                                    {{ transaccion.get_tipo_display }}
+                                </span>
+                                <span class="badge bg-info">
+                                    {{ transaccion.monto_formateado }}
+                                </span>
+                                <span class="badge bg-secondary">
+                                    {{ transaccion.fecha_transaccion|date:"d/m/Y" }}
+                                </span>
+                                <span class="badge bg-dark">
+                                    {{ transaccion.get_metodo_pago_display }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Acciones disponibles -->
+                <div class="d-grid gap-3">
+                    <a href="{% url 'ver_transaccion' transaccion.id %}" class="btn btn-outline-info btn-lg">
+                        <i class="fas fa-eye me-2"></i>Ver Detalles
+                    </a>
+                    
+                    {% if user.rol == 'supervisor' or transaccion.usuario_registro == user %}
+                        <hr class="my-2">
+                        
+                        <a href="{% url 'editar_transaccion' transaccion.id %}" class="btn btn-outline-primary btn-lg">
+                            <i class="fas fa-edit me-2"></i>Editar Transacción
+                        </a>
+                        
+                        <a href="{% url 'eliminar_transaccion' transaccion.id %}" class="btn btn-outline-danger btn-lg">
+                            <i class="fas fa-trash me-2"></i>
+                            {% if user.rol == 'supervisor' %}Eliminar{% else %}Solicitar Eliminación{% endif %}
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Token CSRF oculto para JavaScript -->
+{% csrf_token %}
+{% endblock %}
+
+{% block extra_js %}
+<!-- Incluir SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+// Función para ordenar
+function ordenarPor(campo) {
+    const urlParams = new URLSearchParams(window.location.search);
+    const ordenActual = urlParams.get('orden') || '-fecha_transaccion';
+    
+    let nuevoOrden;
+    if (ordenActual === campo) {
+        nuevoOrden = '-' + campo;
+    } else if (ordenActual === '-' + campo) {
+        nuevoOrden = campo;
+    } else {
+        nuevoOrden = '-' + campo;
+    }
+    
+    urlParams.set('orden', nuevoOrden);
+    window.location.search = urlParams.toString();
+}
+
+// Función para mostrar tasas
+function mostrarTasas() {
+    const modal = new bootstrap.Modal(document.getElementById('tasasModal'));
+    modal.show();
+    cargarTasas();
+}
+
+// Función para cargar tasas
+function cargarTasas() {
+    fetch('{% url "obtener_tasas_cambio" %}')
+        .then(response => response.json())
+        .then(data => {
+            let html = '';
+            if (data.tasas && data.tasas.length > 0) {
+                html = '<div class="list-group">';
+                data.tasas.forEach(tasa => {
+                    html += `
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>1 ${tasa.divisa}</strong>
+                                <small class="text-muted d-block">Actualizado: ${tasa.fecha_actualizacion}</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill fs-6">
+                                Bs. ${tasa.tasa_ves.toFixed(2)}
+                            </span>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                
+                if (data.ultima_actualizacion) {
+                    html += `
+                        <div class="text-center mt-3">
+                            <small class="text-muted">
+                                <i class="fas fa-clock me-1"></i>
+                                Última actualización: ${data.ultima_actualizacion}
+                            </small>
+                        </div>
+                    `;
+                }
+            } else {
+                html = `
+                    <div class="text-center">
+                        <i class="fas fa-exclamation-triangle fa-2x text-warning mb-2"></i>
+                        <p class="text-muted">No hay tasas de cambio disponibles</p>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('tasasContent').innerHTML = html;
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('tasasContent').innerHTML = `
+                <div class="text-center">
+                    <i class="fas fa-exclamation-circle fa-2x text-danger mb-2"></i>
+                    <p class="text-muted">Error al cargar las tasas de cambio</p>
+                </div>
+            `;
+        });
+}
+
+// Función para actualizar tasas desde el modal
+function actualizarTasasModal() {
+    Swal.fire({
+        title: 'Actualizando...',
+        text: 'Obteniendo las tasas de cambio más recientes',
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        didOpen: () => {
+            Swal.showLoading();
+        }
+    });
+    
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    
+    fetch('{% url "actualizar_tasas_cambio" %}', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrfToken,
+            'Content-Type': 'application/json',
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        Swal.close();
+        if (data.success) {
+            cargarTasas(); // Recargar las tasas en el modal
+            Swal.fire({
+                title: '¡Completado!',
+                text: data.message,
+                icon: 'success',
+                timer: 2000,
+                timerProgressBar: true
+            });
+        } else {
+            Swal.fire({
+                title: 'Error',
+                text: data.message,
+                icon: 'error'
+            });
+        }
+    })
+    .catch(error => {
+        Swal.close();
+        console.error('Error:', error);
+        Swal.fire({
+            title: 'Error de Conexión',
+            text: 'Ha ocurrido un error al actualizar las tasas de cambio',
+            icon: 'error'
+        });
+    });
+}
+</script>
+{% endblock %}

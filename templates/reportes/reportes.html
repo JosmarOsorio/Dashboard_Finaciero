@@ -1,0 +1,706 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Reportes - Inversiones Omega{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-card {
+        background: #fff;
+        border-radius: 15px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        border: none;
+        transition: all 0.3s ease;
+        overflow: hidden;
+    }
+
+    .report-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    .report-type-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        min-height: 200px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .report-type-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+
+    .report-type-card.selected {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        transform: scale(1.02);
+    }
+
+    .form-modern {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 25px;
+        border: none;
+    }
+
+    .btn-generate {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 25px;
+        padding: 12px 30px;
+        color: white;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-generate:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        color: white;
+    }
+
+    .btn-generate:disabled {
+        opacity: 0.6;
+        transform: none;
+        box-shadow: none;
+    }
+
+    .preview-card {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        border-radius: 15px;
+        padding: 20px;
+        margin-top: 20px;
+        display: none;
+    }
+
+    .loading-spinner {
+        display: none;
+        text-align: center;
+        padding: 20px;
+    }
+
+    .report-icon {
+        font-size: 2.5rem;
+        margin-bottom: 15px;
+        opacity: 0.8;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        border-left: 4px solid #007bff;
+    }
+
+    .report-type-content {
+        flex-grow: 1;
+    }
+
+    .report-type-description {
+        font-size: 0.85rem;
+        line-height: 1.4;
+        margin-top: 10px;
+    }
+
+    .category-filter-section {
+        background: #e3f2fd;
+        border-radius: 10px;
+        padding: 15px;
+        margin-top: 15px;
+        display: none;
+    }
+
+    .category-filter-section.show {
+        display: block;
+    }
+
+    .category-type-buttons {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+
+    .btn-category-type {
+        flex: 1;
+        padding: 10px;
+        border: 2px solid #ddd;
+        background: white;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-category-type.active {
+        background: #007bff;
+        color: white;
+        border-color: #007bff;
+    }
+
+    .btn-category-type:hover {
+        border-color: #007bff;
+    }
+
+    @media (max-width: 768px) {
+        .report-type-card {
+            padding: 20px;
+            margin-bottom: 15px;
+            min-height: 180px;
+        }
+        
+        .form-modern {
+            padding: 20px;
+        }
+
+        .category-type-buttons {
+            flex-direction: column;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h2 mb-2">
+                        <i class="fas fa-file-alt me-3 text-primary"></i>Generador de Reportes
+                    </h1>
+                    <p class="text-muted">Genera reportes detallados de tus transacciones en formato PDF profesional</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-info" data-bs-toggle="modal" data-bs-target="#helpModal">
+                        <i class="fas fa-question-circle me-2"></i>Ayuda
+                    </button>
+                    <a href="{% url 'historial_reportes' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-history me-2"></i>Ver Historial
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas Rápidas -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <i class="fas fa-file-pdf fa-2x text-primary mb-2"></i>
+            <h5 class="mb-1">{{ reportes_recientes.count }}</h5>
+            <small class="text-muted">Reportes Generados</small>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-calendar fa-2x text-success mb-2"></i>
+            <h5 class="mb-1">{{ categorias_disponibles.count }}</h5>
+            <small class="text-muted">Categorías Disponibles</small>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-clock fa-2x text-warning mb-2"></i>
+            <h5 class="mb-1">{% now "d/m/Y" %}</h5>
+            <small class="text-muted">Fecha Actual</small>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Formulario de Generación -->
+        <div class="col-12">
+            <div class="report-card">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <h5 class="m-0 fw-bold text-primary">
+                        <i class="fas fa-cogs me-2"></i>Configurar Reporte
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Tipos de Reporte -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold mb-3">Selecciona el tipo de reporte que necesitas:</h6>
+                        <div class="row">
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <div class="report-type-card" data-type="mensual">
+                                    <div class="report-type-content">
+                                        <div class="report-icon">
+                                            <i class="fas fa-calendar-alt"></i>
+                                        </div>
+                                        <h6 class="fw-bold">Reporte Mensual</h6>
+                                        <p class="mb-0 report-type-description">Resumen completo del mes actual con estadísticas de ingresos, gastos, balance y análisis por categorías. Incluye gráficos y tablas detalladas para evaluar el rendimiento mensual.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <div class="report-type-card" data-type="periodo">
+                                    <div class="report-type-content">
+                                        <div class="report-icon">
+                                            <i class="fas fa-calendar-week"></i>
+                                        </div>
+                                        <h6 class="fw-bold">Reporte por Período</h6>
+                                        <p class="mb-0 report-type-description">Análisis personalizado entre fechas específicas que tú elijas. Perfecto para evaluar rendimiento trimestral, semestral o cualquier rango de tiempo personalizado con gráficos de tendencias.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <div class="report-type-card" data-type="categoria">
+                                    <div class="report-type-content">
+                                        <div class="report-icon">
+                                            <i class="fas fa-tags"></i>
+                                        </div>
+                                        <h6 class="fw-bold">Reporte por Categoría</h6>
+                                        <p class="mb-0 report-type-description">Análisis profundo de una categoría específica o tipo de transacción. Muestra todas las transacciones, tendencias y patrones de gasto/ingreso con análisis detallado por categorías.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <div class="report-type-card" data-type="completo">
+                                    <div class="report-type-content">
+                                        <div class="report-icon">
+                                            <i class="fas fa-file-invoice"></i>
+                                        </div>
+                                        <h6 class="fw-bold">Reporte Completo</h6>
+                                        <p class="mb-0 report-type-description">Reporte exhaustivo con todas las transacciones registradas en el sistema. Incluye análisis completo, estadísticas generales, gráficos de tendencias y desglose detallado por categorías.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Formulario de Configuración -->
+                    <form id="reportForm" class="form-modern">
+                        {% csrf_token %}
+                        <input type="hidden" id="tipo_reporte" name="tipo_reporte" value="">
+                        <input type="hidden" id="tipo_categoria" name="tipo_categoria" value="">
+                        
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-semibold">
+                                    <i class="fas fa-calendar-plus me-1"></i>Fecha Desde
+                                </label>
+                                <input type="date" class="form-control" id="fecha_desde" name="fecha_desde">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-semibold">
+                                    <i class="fas fa-calendar-minus me-1"></i>Fecha Hasta
+                                </label>
+                                <input type="date" class="form-control" id="fecha_hasta" name="fecha_hasta">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-semibold">
+                                    <i class="fas fa-filter me-1"></i>Categoría (Opcional)
+                                </label>
+                                <select class="form-select" id="categoria" name="categoria">
+                                    <option value="">Todas las categorías</option>
+                                    {% for categoria in categorias_disponibles %}
+                                    <option value="{{ categoria.id }}">{{ categoria.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-semibold">
+                                    <i class="fas fa-cog me-1"></i>Opciones
+                                </label>
+                                <div class="form-check mt-2">
+                                    <input class="form-check-input" type="checkbox" id="incluir_graficos" name="incluir_graficos" checked>
+                                    <label class="form-check-label" for="incluir_graficos">
+                                        <i class="fas fa-chart-bar me-1"></i>Incluir análisis gráfico
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sección de filtros por categoría -->
+                        <div class="category-filter-section" id="categoryFilterSection">
+                            <h6 class="fw-bold mb-3">
+                                <i class="fas fa-filter me-2"></i>Filtros por Tipo de Transacción
+                            </h6>
+                            <p class="text-muted small mb-3">Para reportes por categoría, puedes filtrar por tipo de transacción:</p>
+                            
+                            <div class="category-type-buttons">
+                                <div class="btn-category-type" data-tipo="">
+                                    <i class="fas fa-list me-2"></i>
+                                    <strong>Todas las Transacciones</strong>
+                                    <small class="d-block text-muted">Incluir ingresos y gastos</small>
+                                </div>
+                                <div class="btn-category-type" data-tipo="ingreso">
+                                    <i class="fas fa-arrow-up me-2 text-success"></i>
+                                    <strong>Solo Ingresos</strong>
+                                    <small class="d-block text-muted">Únicamente transacciones de ingreso</small>
+                                </div>
+                                <div class="btn-category-type" data-tipo="gasto">
+                                    <i class="fas fa-arrow-down me-2 text-danger"></i>
+                                    <strong>Solo Gastos</strong>
+                                    <small class="d-block text-muted">Únicamente transacciones de gasto</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-center gap-3 mt-4">
+                            <button type="button" class="btn btn-outline-primary btn-lg" onclick="vistaPrevia()">
+                                <i class="fas fa-eye me-2"></i>Vista Previa
+                            </button>
+                            <button type="submit" class="btn btn-generate btn-lg" id="btnGenerar" disabled>
+                                <i class="fas fa-file-pdf me-2"></i>Generar PDF
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Loading Spinner -->
+                    <div class="loading-spinner" id="loadingSpinner">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Generando reporte...</span>
+                        </div>
+                        <p class="mt-2 text-muted">Generando reporte, por favor espera...</p>
+                    </div>
+
+                    <!-- Vista Previa -->
+                    <div class="preview-card" id="previewCard">
+                        <h6 class="fw-bold mb-3">
+                            <i class="fas fa-eye me-2"></i>Vista Previa del Reporte
+                        </h6>
+                        <div id="previewContent">
+                            <!-- Contenido de la vista previa se carga aquí -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Ayuda -->
+<div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="helpModalLabel">
+                    <i class="fas fa-question-circle me-2"></i>Ayuda - Generador de Reportes
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="fw-bold text-primary">Tipos de Reporte:</h6>
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <strong><i class="fas fa-calendar-alt text-primary me-2"></i>Mensual:</strong> 
+                                <small class="text-muted">Transacciones del mes actual con análisis completo</small>
+                            </li>
+                            <li class="mb-2">
+                                <strong><i class="fas fa-calendar-week text-success me-2"></i>Por Período:</strong> 
+                                <small class="text-muted">Rango de fechas personalizado para análisis específicos</small>
+                            </li>
+                            <li class="mb-2">
+                                <strong><i class="fas fa-tags text-warning me-2"></i>Por Categoría:</strong> 
+                                <small class="text-muted">Análisis detallado de categorías específicas o tipos de transacción</small>
+                            </li>
+                            <li class="mb-2">
+                                <strong><i class="fas fa-file-invoice text-info me-2"></i>Completo:</strong> 
+                                <small class="text-muted">Todas las transacciones con análisis exhaustivo</small>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="fw-bold text-primary">Consejos de Uso:</h6>
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <i class="fas fa-lightbulb text-warning me-2"></i>
+                                <small>Usa la vista previa antes de generar el PDF final</small>
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-save text-success me-2"></i>
+                                <small>Los reportes se guardan automáticamente en tu historial</small>
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-filter text-info me-2"></i>
+                                <small>Puedes filtrar por categoría específica o tipo de transacción</small>
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-chart-bar text-primary me-2"></i>
+                                <small>Los gráficos ayudan a visualizar mejor las tendencias</small>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Manejar selección de tipo de reporte
+    const reportCards = document.querySelectorAll('.report-type-card');
+    const tipoReporteInput = document.getElementById('tipo_reporte');
+    const btnGenerar = document.getElementById('btnGenerar');
+    const categoryFilterSection = document.getElementById('categoryFilterSection');
+    const categoryTypeButtons = document.querySelectorAll('.btn-category-type');
+    const tipoCategoriaInput = document.getElementById('tipo_categoria');
+    
+    reportCards.forEach(card => {
+        card.addEventListener('click', function() {
+            // Remover selección anterior
+            reportCards.forEach(c => c.classList.remove('selected'));
+            
+            // Seleccionar nueva tarjeta
+            this.classList.add('selected');
+            
+            // Actualizar input hidden
+            const tipo = this.dataset.type;
+            tipoReporteInput.value = tipo;
+            
+            // Mostrar/ocultar filtros de categoría
+            if (tipo === 'categoria') {
+                categoryFilterSection.classList.add('show');
+            } else {
+                categoryFilterSection.classList.remove('show');
+                // Limpiar selección de tipo de categoría
+                categoryTypeButtons.forEach(btn => btn.classList.remove('active'));
+                tipoCategoriaInput.value = '';
+            }
+            
+            // Habilitar botón de generar
+            btnGenerar.disabled = false;
+            
+            // Configurar fechas por defecto según el tipo
+            configurarFechasPorDefecto(tipo);
+        });
+    });
+
+    // Manejar selección de tipo de categoría
+    categoryTypeButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // Remover selección anterior
+            categoryTypeButtons.forEach(btn => btn.classList.remove('active'));
+            
+            // Seleccionar nuevo tipo
+            this.classList.add('active');
+            
+            // Actualizar input hidden
+            tipoCategoriaInput.value = this.dataset.tipo;
+        });
+    });
+    
+    // Manejar envío del formulario
+    document.getElementById('reportForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        generarReporte();
+    });
+});
+
+function configurarFechasPorDefecto(tipo) {
+    const fechaDesde = document.getElementById('fecha_desde');
+    const fechaHasta = document.getElementById('fecha_hasta');
+    const hoy = new Date();
+    
+    if (tipo === 'mensual') {
+        // Primer día del mes actual
+        const primerDia = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+        fechaDesde.value = primerDia.toISOString().split('T')[0];
+        fechaHasta.value = hoy.toISOString().split('T')[0];
+    } else if (tipo === 'completo') {
+        // Últimos 6 meses
+        const hace6Meses = new Date(hoy.getFullYear(), hoy.getMonth() - 6, 1);
+        fechaDesde.value = hace6Meses.toISOString().split('T')[0];
+        fechaHasta.value = hoy.toISOString().split('T')[0];
+    }
+}
+
+function vistaPrevia() {
+    const formData = new FormData(document.getElementById('reportForm'));
+    const params = new URLSearchParams(formData);
+    
+    // Mostrar loading
+    const previewCard = document.getElementById('previewCard');
+    const previewContent = document.getElementById('previewContent');
+    
+    previewContent.innerHTML = '<div class="text-center"><div class="spinner-border text-primary" role="status"></div><p class="mt-2">Cargando vista previa...</p></div>';
+    previewCard.style.display = 'block';
+    
+    fetch('{% url "vista_previa_reporte" %}?' + params.toString())
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                mostrarVistaPrevia(data);
+            } else {
+                previewContent.innerHTML = '<div class="alert alert-danger">Error: ' + data.error + '</div>';
+            }
+        })
+        .catch(error => {
+            previewContent.innerHTML = '<div class="alert alert-danger">Error de conexión: ' + error.message + '</div>';
+        });
+}
+
+function mostrarVistaPrevia(data) {
+    const previewContent = document.getElementById('previewContent');
+    
+    let html = `
+        <div class="row">
+            <div class="col-md-6">
+                <h6 class="fw-bold">Estadísticas Generales</h6>
+                <ul class="list-unstyled">
+                    <li><strong>Total Transacciones:</strong> ${data.estadisticas.total_transacciones}</li>
+    `;
+    
+    // Mostrar estadísticas según el tipo de categoría
+    if (data.tipo_categoria === 'ingreso') {
+        html += `
+                    <li><strong>Total Ingresos:</strong> Bs. ${data.estadisticas.total_ingresos.toLocaleString('es-ES', {minimumFractionDigits: 2})}</li>
+                    <li><strong>Balance:</strong> Bs. ${data.estadisticas.balance.toLocaleString('es-ES', {minimumFractionDigits: 2})}</li>
+        `;
+    } else if (data.tipo_categoria === 'gasto') {
+        html += `
+                    <li><strong>Total Gastos:</strong> Bs. ${data.estadisticas.total_gastos.toLocaleString('es-ES', {minimumFractionDigits: 2})}</li>
+                    <li><strong>Balance:</strong> Bs. ${data.estadisticas.balance.toLocaleString('es-ES', {minimumFractionDigits: 2})}</li>
+        `;
+    } else {
+        html += `
+                    <li><strong>Total Ingresos:</strong> Bs. ${data.estadisticas.total_ingresos.toLocaleString('es-ES', {minimumFractionDigits: 2})}</li>
+                    <li><strong>Total Gastos:</strong> Bs. ${data.estadisticas.total_gastos.toLocaleString('es-ES', {minimumFractionDigits: 2})}</li>
+                    <li><strong>Balance:</strong> Bs. ${data.estadisticas.balance.toLocaleString('es-ES', {minimumFractionDigits: 2})}</li>
+        `;
+    }
+    
+    html += `
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h6 class="fw-bold">Top Categorías</h6>
+                <ul class="list-unstyled">
+    `;
+    
+    data.categorias.slice(0, 5).forEach(cat => {
+        const tipoLabel = data.tipo_categoria ? data.tipo_categoria : cat.tipo;
+        html += `<li><small><strong>${cat.nombre}:</strong> Bs. ${cat.total.toLocaleString('es-ES', {minimumFractionDigits: 2})} (${tipoLabel})</small></li>`;
+    });
+    
+    html += `
+                </ul>
+            </div>
+        </div>
+        <div class="alert alert-info mt-3">
+            <i class="fas fa-info-circle me-2"></i>
+            Esta es una vista previa. El reporte PDF contendrá información más detallada y gráficos.
+        </div>
+    `;
+    
+    previewContent.innerHTML = html;
+}
+
+// FUNCIÓN CORREGIDA - Extraer nombre del header Content-Disposition
+function extraerNombreArchivo(response) {
+    const contentDisposition = response.headers.get('Content-Disposition');
+    if (contentDisposition) {
+        // Buscar filename="nombre.pdf"
+        const matches = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        if (matches != null && matches[1]) {
+            // Remover comillas si existen
+            return matches[1].replace(/['"]/g, '');
+        }
+    }
+    // Fallback si no se puede extraer el nombre
+    return 'reporte_' + new Date().getTime() + '.pdf';
+}
+
+function generarReporte() {
+    const formData = new FormData(document.getElementById('reportForm'));
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const btnGenerar = document.getElementById('btnGenerar');
+    
+    // Mostrar loading
+    loadingSpinner.style.display = 'block';
+    btnGenerar.disabled = true;
+    
+    fetch('{% url "generar_reporte" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => {
+        console.log('Response status:', response.status);
+        
+        if (response.ok) {
+            // EXTRAER EL NOMBRE DEL ARCHIVO DEL HEADER
+            const nombreArchivo = extraerNombreArchivo(response);
+            console.log('Nombre extraído del header:', nombreArchivo);
+            
+            // Si la respuesta es exitosa, descargar el PDF
+            return response.blob().then(blob => ({ blob, nombreArchivo }));
+        } else {
+            // Si hay error, parsear como JSON
+            return response.text().then(text => {
+                console.log('Error response:', text);
+                try {
+                    const data = JSON.parse(text);
+                    throw new Error(data.error || 'Error al generar el reporte');
+                } catch (e) {
+                    throw new Error('Error del servidor: ' + response.status);
+                }
+            });
+        }
+    })
+    .then(({ blob, nombreArchivo }) => {
+        // Crear enlace de descarga CON EL NOMBRE CORRECTO
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = nombreArchivo; // USAR EL NOMBRE EXTRAÍDO DEL SERVIDOR
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        
+        // Mostrar mensaje de éxito con SweetAlert2
+        Swal.fire({
+            icon: 'success',
+            title: '¡Reporte Generado!',
+            text: 'El reporte se ha generado y descargado exitosamente.',
+            confirmButtonText: 'Entendido',
+            confirmButtonColor: '#28a745'
+        }).then(() => {
+            // Recargar la página para actualizar las estadísticas
+            location.reload();
+        });
+    })
+    .catch(error => {
+        console.error('Error completo:', error);
+        
+        // Mostrar error con SweetAlert2
+        Swal.fire({
+            icon: 'error',
+            title: 'Error al Generar Reporte',
+            text: error.message,
+            confirmButtonText: 'Entendido',
+            confirmButtonColor: '#dc3545'
+        });
+    })
+    .finally(() => {
+        // Ocultar loading
+        loadingSpinner.style.display = 'none';
+        btnGenerar.disabled = false;
+    });
+}
+</script>
+{% endblock %}

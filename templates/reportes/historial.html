@@ -1,0 +1,316 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Historial de Reportes - Inversiones Omega{% endblock %}
+
+{% block extra_css %}
+<style>
+    .history-card {
+        background: #fff;
+        border-radius: 15px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        border: none;
+        transition: all 0.3s ease;
+        overflow: hidden;
+    }
+
+    .report-item {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 15px;
+        border-left: 4px solid #667eea;
+        transition: all 0.2s ease;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    .report-item:hover {
+        transform: translateX(5px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    .report-type-badge {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .badge-mensual { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+    .badge-anual { background: linear-gradient(135deg, #f093fb, #f5576c); color: white; }
+    .badge-categoria { background: linear-gradient(135deg, #4facfe, #00f2fe); color: white; }
+    .badge-periodo { background: linear-gradient(135deg, #43e97b, #38f9d7); color: white; }
+    .badge-completo { background: linear-gradient(135deg, #fa709a, #fee140); color: white; }
+
+    .btn-action {
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        border: none;
+        min-width: 80px;
+    }
+
+    .btn-download {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+    }
+
+    .btn-download:hover {
+        background: linear-gradient(135deg, #218838, #1ea080);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+        color: white;
+    }
+
+    .btn-view {
+        background: linear-gradient(135deg, #007bff, #0056b3);
+        color: white;
+    }
+
+    .btn-view:hover {
+        background: linear-gradient(135deg, #0056b3, #004085);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+        color: white;
+    }
+
+    .btn-delete {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        color: white;
+    }
+
+    .btn-delete:hover {
+        background: linear-gradient(135deg, #c82333, #a71e2a);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+        color: white;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #6c757d;
+    }
+
+    .empty-state i {
+        font-size: 4rem;
+        margin-bottom: 20px;
+        opacity: 0.3;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    @media (max-width: 768px) {
+        .action-buttons {
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .btn-action {
+            width: 100%;
+            min-width: auto;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h2 mb-2">
+                        <i class="fas fa-history me-3 text-primary"></i>Mi Historial de Reportes
+                    </h1>
+                    <p class="text-muted">Gestiona y descarga todos los reportes que has generado</p>
+                </div>
+                <div>
+                    <a href="{% url 'reportes_reportes' %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Generar Nuevo Reporte
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="history-card">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="m-0 fw-bold text-primary">
+                            <i class="fas fa-file-alt me-2"></i>Mis Reportes Generados
+                        </h5>
+                        <span class="badge bg-primary">{{ reportes.count }} reporte{{ reportes.count|pluralize }}</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if reportes %}
+                        {% for reporte in reportes %}
+                        <div class="report-item">
+                            <div class="row align-items-center">
+                                <div class="col-lg-5 col-md-6">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <span class="report-type-badge badge-{{ reporte.tipo_reporte }} me-3">
+                                            {{ reporte.get_tipo_reporte_display }}
+                                        </span>
+                                        <h6 class="mb-0">{{ reporte.nombre_archivo }}</h6>
+                                    </div>
+                                    
+                                    <div class="text-muted small">
+                                        <i class="fas fa-calendar me-1"></i>
+                                        Generado el {{ reporte.fecha_generacion|date:"d/m/Y" }} a las {{ reporte.fecha_generacion|date:"H:i" }}
+                                    </div>
+                                    
+                                    {% if reporte.fecha_desde and reporte.fecha_hasta %}
+                                    <div class="text-muted small mt-1">
+                                        <i class="fas fa-filter me-1"></i>
+                                        Período: {{ reporte.fecha_desde|date:"d/m/Y" }} - {{ reporte.fecha_hasta|date:"d/m/Y" }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-lg-3 col-md-3 text-center">
+                                    <div class="text-muted small mb-1">Archivo PDF</div>
+                                    <i class="fas fa-file-pdf fa-2x text-danger"></i>
+                                    <div class="text-muted small mt-1">
+                                        {% if reporte.archivo_pdf %}
+                                            <i class="fas fa-check-circle text-success me-1"></i>Disponible
+                                        {% else %}
+                                            <i class="fas fa-exclamation-triangle text-warning me-1"></i>No disponible
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                <div class="col-lg-4 col-md-3 text-end">
+                                    <div class="action-buttons">
+                                        {% if reporte.archivo_pdf %}
+                                        <a href="{% url 'descargar_reporte' reporte.id %}" class="btn btn-action btn-download">
+                                            <i class="fas fa-download me-1"></i>Descargar
+                                        </a>
+                                        {% endif %}
+                                        <button type="button" class="btn btn-action btn-view" 
+                                                data-bs-toggle="collapse" 
+                                                data-bs-target="#detalles-{{ reporte.id }}" 
+                                                aria-expanded="false" 
+                                                aria-controls="detalles-{{ reporte.id }}">
+                                            <i class="fas fa-eye me-1"></i>Ver
+                                        </button>
+                                        <button type="button" class="btn btn-action btn-delete" 
+                                                data-reporte-id="{{ reporte.id }}"
+                                                data-reporte-nombre="{{ reporte.nombre_archivo }}"
+                                                onclick="confirmarEliminacion(this)">
+                                            <i class="fas fa-trash me-1"></i>Eliminar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Detalles expandibles -->
+                            <div class="collapse mt-3" id="detalles-{{ reporte.id }}">
+                                <div class="border-top pt-3">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <h6 class="fw-bold">Parámetros del Reporte:</h6>
+                                            <ul class="list-unstyled small text-muted">
+                                                <li><strong>Tipo:</strong> {{ reporte.get_tipo_reporte_display }}</li>
+                                                {% if reporte.fecha_desde %}
+                                                <li><strong>Fecha desde:</strong> {{ reporte.fecha_desde|date:"d/m/Y" }}</li>
+                                                {% endif %}
+                                                {% if reporte.fecha_hasta %}
+                                                <li><strong>Fecha hasta:</strong> {{ reporte.fecha_hasta|date:"d/m/Y" }}</li>
+                                                {% endif %}
+                                                <li><strong>Archivo:</strong> {{ reporte.nombre_archivo }}</li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6 class="fw-bold">Información Adicional:</h6>
+                                            <ul class="list-unstyled small text-muted">
+                                                <li><strong>Generado por:</strong> {{ reporte.usuario.get_full_name|default:reporte.usuario.username }}</li>
+                                                <li><strong>Fecha completa:</strong> {{ reporte.fecha_generacion|date:"d/m/Y H:i:s" }}</li>
+                                                {% if reporte.parametros.incluir_graficos %}
+                                                <li><strong>Gráficos:</strong> <i class="fas fa-check text-success"></i> Incluidos</li>
+                                                {% else %}
+                                                <li><strong>Gráficos:</strong> <i class="fas fa-times text-danger"></i> No incluidos</li>
+                                                {% endif %}
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        
+                    {% else %}
+                        <div class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <h4>No has generado reportes</h4>
+                            <p>Aún no has generado ningún reporte. Comienza creando tu primer reporte personalizado.</p>
+                            <a href="{% url 'reportes_reportes' %}" class="btn btn-primary mt-3">
+                                <i class="fas fa-plus me-2"></i>Generar Mi Primer Reporte
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Token CSRF oculto para JavaScript -->
+<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+
+<!-- SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+
+
+function confirmarEliminacion(button) {
+    const reporteId = button.getAttribute('data-reporte-id');
+    const nombreArchivo = button.getAttribute('data-reporte-nombre');
+    
+    Swal.fire({
+        title: '¿Estás seguro?',
+        html: `¿Deseas eliminar el reporte "<strong>${nombreArchivo}</strong>"?<br><br><small class="text-muted">Esta acción no se puede deshacer.</small>`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sí, eliminar',
+        cancelButtonText: 'Cancelar',
+        reverseButtons: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            // Crear formulario para enviar la petición POST
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `/reportes/eliminar/${reporteId}/`;
+            
+            // Agregar token CSRF
+            const csrfToken = document.querySelector('input[name="csrfmiddlewaretoken"]');
+            if (csrfToken) {
+                const csrfInput = document.createElement('input');
+                csrfInput.type = 'hidden';
+                csrfInput.name = 'csrfmiddlewaretoken';
+                csrfInput.value = csrfToken.value;
+                form.appendChild(csrfInput);
+            }
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+    });
+}
+</script>
+{% endblock %}
